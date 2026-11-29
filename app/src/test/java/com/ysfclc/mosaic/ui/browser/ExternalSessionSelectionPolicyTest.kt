@@ -35,14 +35,14 @@ class ExternalSessionSelectionPolicyTest {
             "com.spotify.music",
             ExternalSessionSelectionPolicy.selectPackageName(
                 sessionPackageNames = listOf("com.google.android.youtube", "com.spotify.music"),
-                playingPackageNames = setOf("com.spotify.music", "com.google.android.youtube"),
+                playingPackageNames = setOf("com.spotify.music"),
                 preferredPackageName = null,
             ),
         )
     }
 
     @Test
-    fun whenAllSessionsArePausedAutomaticSelectionUsesStableProviderOrder() {
+    fun whenAllSessionsArePausedAutomaticSelectionUsesFirstExposedSession() {
         assertEquals(
             "com.google.android.youtube",
             ExternalSessionSelectionPolicy.selectPackageName(
