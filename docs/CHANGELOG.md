@@ -7,6 +7,8 @@
 - Validation-only GitHub Actions run [#405](https://github.com/ysfclc/MOSAIC/actions/runs/46258875535) passed on commit `b1f9b9f2`: source verifier, 37 Python contract tests, Android unit-test tasks, `:app:lintDebug`, and read-only Room v1 schema verification (9 tables). `BUILD SUCCESSFUL` in 1m 33s.
 - Reports artifact: [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/46258875535/artifacts/15309307697), SHA-256 `33e5e680fb73e2e1640580f2891e3f373c580048c3e57d09bda4c416addd0720`, expires 2026-12-06.
 - APK assembly/signing/publication remained intentionally skipped. The public development keystore migration issue #1 remains open; no APK was issued.
+- The documentation follow-up at current PR head `b80bf865` also passed validation-only GitHub Actions run [#406](https://github.com/ysfclc/MOSAIC/actions/runs/46259159839): source verifier, 37 Python tests, Android unit-test tasks, lint and unchanged Room v1 schema (9 tables). `BUILD SUCCESSFUL` in 56s.
+- Current-head reports artifact: [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/46259159839/artifacts/15309512502), SHA-256 `7d67bd69b4d8c5391b4fb67fda431c9f97d179241c74094a977a83eb1d32f6a4`, expires 2026-12-06.
 
 ## 2026-11-26 — Main validation-only CI #369
 

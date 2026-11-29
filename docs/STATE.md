@@ -1,5 +1,5 @@
 # State Ledger
-_Last updated: 2026-11-29 by ChatGPT GPT-6 — persisted user-selected external-session focus implemented; validation-only CI #405 passed on b1f9b9f; no APK issued; Redmi acceptance pending_
+_Last updated: 2026-11-29 by ChatGPT GPT-6 — persisted user-selected external-session focus implemented; validation-only CI #406 passed on b80bf86; no APK issued; Redmi acceptance pending_
 
 ## 1. Product snapshot
 MOSAIC is a local-first native Android personal media operating system. It unifies discovery, source access, playback continuity, a durable personal library and ad/tracker protection across local files, browser media, streams, podcasts/radio and third-party apps. The two primary pillars are cross-source background playback/control and broad ad/tracker blocking. Completion requires source-by-source real-device evidence, honest playback-ownership labels, measured filtering coverage/limits and a reliable unified media experience; CI success alone is not product acceptance. Canonical north star: `docs/MOSAIC_PRODUCT_VISION.md`; narrative requirements: `docs/PRODUCT_SPEC.md`; requirement/test traceability: `docs/SPEC.md`; architecture constraints: `docs/DECISIONS.md`.
