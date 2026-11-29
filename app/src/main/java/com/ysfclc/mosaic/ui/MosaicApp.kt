@@ -159,6 +159,12 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
     var destination by remember { mutableStateOf(Destination.HOME) }
     var pendingBrowserUrl by remember { mutableStateOf<String?>(null) }
     var externalSessions by remember { mutableStateOf(emptyList<ExternalMediaSession>()) }
+    val externalMediaPreferences = remember(context) {
+        context.getSharedPreferences("mosaic_external_media", android.content.Context.MODE_PRIVATE)
+    }
+    var preferredExternalPackage by remember(externalMediaPreferences) {
+        mutableStateOf(externalMediaPreferences.getString("preferred_package", null))
+    }
     var notificationAccess by remember { mutableStateOf(ExternalMediaSessionBridge.hasNotificationAccess(context)) }
     var adSkipEnabled by remember { mutableStateOf(AdSkipAccessibilityStatus.isEnabled(context)) }
     var podcastEpisodes by remember { mutableStateOf(emptyList<MediaItemRecord>()) }
@@ -352,10 +358,26 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
             .onFailure { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target.second))) }
     }
 
+    val selectExternalSession: (String) -> Unit = { packageName ->
+        val nextPreferredPackage = if (preferredExternalPackage == packageName) null else packageName
+        preferredExternalPackage = nextPreferredPackage
+        externalMediaPreferences.edit().apply {
+            if (nextPreferredPackage == null) remove("preferred_package")
+            else putString("preferred_package", nextPreferredPackage)
+        }.apply()
+    }
+
     val currentItem = controller?.currentMediaItem
     val hasNowPlaying = currentItem != null
-    val activeExternalSession = externalSessions.firstOrNull { it.isPlaying } ?: externalSessions.firstOrNull()
-    val preferExternalMiniPlayer = activeExternalSession != null && (currentItem == null || (activeExternalSession.isPlaying && controller?.isPlaying != true))
+    val focusedExternalPackage = ExternalSessionSelectionPolicy.selectPackageName(
+        sessionPackageNames = externalSessions.map { it.packageName },
+        playingPackageNames = externalSessions.filter { it.isPlaying }.map { it.packageName }.toSet(),
+        preferredPackageName = preferredExternalPackage,
+    )
+    val activeExternalSession = externalSessions.firstOrNull { it.packageName == focusedExternalPackage }
+    val preferExternalMiniPlayer = activeExternalSession != null &&
+        (currentItem == null || (controller?.isPlaying != true &&
+            (activeExternalSession.isPlaying || preferredExternalPackage == activeExternalSession.packageName)))
     val currentTitle = currentItem?.mediaMetadata?.title?.toString().orEmpty()
     val currentArtist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
 
@@ -443,6 +465,9 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
                         revision = playerRevision,
                         connectionError = connectionError,
                         externalSessions = externalSessions,
+                        focusedExternalPackageName = focusedExternalPackage,
+                        preferredExternalPackageName = preferredExternalPackage,
+                        onSelectExternalSession = selectExternalSession,
                         hasExternalSessionAccess = notificationAccess,
                         onEnableExternalSessionAccess = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
                         adSkipEnabled = adSkipEnabled,
@@ -1106,6 +1131,9 @@ private fun PlayerScreen(
     revision: Int,
     connectionError: String?,
     externalSessions: List<ExternalMediaSession>,
+    focusedExternalPackageName: String?,
+    preferredExternalPackageName: String?,
+    onSelectExternalSession: (String) -> Unit,
     hasExternalSessionAccess: Boolean,
     onEnableExternalSessionAccess: () -> Unit,
     adSkipEnabled: Boolean,
@@ -1141,6 +1169,7 @@ private fun PlayerScreen(
     val queueRows = if (controller == null) emptyList() else (queueStart until queueEnd).map { index ->
         index to controller.getMediaItemAt(index)
     }
+    val focusedExternalSession = externalSessions.firstOrNull { it.packageName == focusedExternalPackageName }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(top = 12.dp, bottom = 18.dp),
@@ -1159,10 +1188,12 @@ private fun PlayerScreen(
         ExternalPlaybackPanel(
             hasAccess = hasExternalSessionAccess,
             sessions = externalSessions,
+            selectedPackageName = preferredExternalPackageName,
             onEnableAccess = onEnableExternalSessionAccess,
+            onSelectSession = onSelectExternalSession,
         )
         Spacer(Modifier.height(18.dp))
-        if (externalSessions.isNotEmpty() && (mediaItem == null || (externalSessions.any { it.isPlaying } && !isPlaying))) {
+        if (focusedExternalSession != null && (mediaItem == null || !isPlaying)) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1580,7 +1611,9 @@ private fun PodcastFeedPanel(
 private fun ExternalPlaybackPanel(
     hasAccess: Boolean,
     sessions: List<ExternalMediaSession>,
+    selectedPackageName: String?,
     onEnableAccess: () -> Unit,
+    onSelectSession: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1590,7 +1623,7 @@ private fun ExternalPlaybackPanel(
             Text("PLAYING IN OTHER APPS", color = MosaicPalette.Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
             Text("Control source-owned sessions from MOSAIC", color = MosaicPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "These controls talk to the original app. They do not move its audio into MOSAIC.",
+                "Follow pins one app's session in MOSAIC Player. It changes only the control focus; it never starts, pauses or transfers source playback.",
                 color = MosaicPalette.TextMuted,
                 fontSize = 9.sp,
                 lineHeight = 13.sp,
@@ -1631,8 +1664,20 @@ private fun ExternalPlaybackPanel(
                 )
             }
         } else {
+            if (selectedPackageName != null && sessions.none { it.packageName == selectedPackageName }) {
+                Text(
+                    "Your preferred app is not active. MOSAIC will return to it when Android exposes a session.",
+                    color = MosaicPalette.TextMuted,
+                    fontSize = 9.sp,
+                    lineHeight = 13.sp,
+                )
+            }
             sessions.forEach { session ->
-                ExternalSessionCard(session)
+                ExternalSessionCard(
+                    session = session,
+                    isSelected = session.packageName == selectedPackageName,
+                    onSelect = { onSelectSession(session.packageName) },
+                )
             }
         }
     }
@@ -1689,7 +1734,11 @@ private fun AdSkipPanel(
 }
 
 @Composable
-private fun ExternalSessionCard(session: ExternalMediaSession) {
+private fun ExternalSessionCard(
+    session: ExternalMediaSession,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+) {
     var seekingFraction by remember(session.packageName, session.title) { mutableStateOf<Float?>(null) }
     val duration = session.durationMs
     val fraction = seekingFraction ?: if (duration > 0L) {
@@ -1701,7 +1750,7 @@ private fun ExternalSessionCard(session: ExternalMediaSession) {
         color = Color(0x771B2940),
         shape = RoundedCornerShape(15.dp),
         modifier = Modifier.fillMaxWidth(),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MosaicPalette.Cyan.copy(alpha = .13f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MosaicPalette.Cyan.copy(alpha = if (isSelected) .42f else .13f)),
     ) {
         Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1731,6 +1780,21 @@ private fun ExternalSessionCard(session: ExternalMediaSession) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(formatDuration((duration * fraction).toLong()), color = MosaicPalette.TextMuted, fontSize = 8.sp)
                     Text(formatDuration(duration), color = MosaicPalette.TextMuted, fontSize = 8.sp)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Surface(
+                    onClick = onSelect,
+                    color = if (isSelected) MosaicPalette.Cyan.copy(alpha = .18f) else MosaicPalette.SurfaceGlass,
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    Text(
+                        if (isSelected) "UNPIN" else "FOLLOW",
+                        color = if (isSelected) MosaicPalette.Cyan else MosaicPalette.TextSecondary,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                    )
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {

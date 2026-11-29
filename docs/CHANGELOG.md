@@ -1,3 +1,11 @@
+## 2026-11-29 — Persist user-selected external-session focus
+
+- Added a local per-app preference so a user can Follow one currently exposed Android MediaSession in MOSAIC Player; Unpin returns to automatic focus selection.
+- Selection changes only which source-owned session MOSAIC surfaces in Player/mini-player. It does not launch, play, pause, skip, seek or transfer media; the source app retains playback ownership and its own background policy.
+- Added deterministic selection-policy tests for preferred paused sessions, stale preferences, automatic playing-session fallback, paused-session fallback, blank preferences and empty session lists.
+- Recorded long-form source-content extraction as a separate TODO: the origin is source-side truncation before copy handoff, not clipboard/display truncation; no extraction implementation is claimed.
+- Validation is pending on this branch. No APK is built or published while the signing migration gate remains unresolved.
+
 ## 2026-11-26 — Main validation-only CI #369
 
 - Main head tree validated by GitHub Actions run [#369](https://github.com/ysfclc/MOSAIC/actions/runs/45859434855); source verification, Python contract tests, 67 Android unit tests across 16 suites (0 failures, 0 errors, 0 skipped), lint and read-only Room v1 schema verification (9 tables) passed.
