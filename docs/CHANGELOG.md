@@ -4,7 +4,9 @@
 - Selection changes only which source-owned session MOSAIC surfaces in Player/mini-player. It does not launch, play, pause, skip, seek or transfer media; the source app retains playback ownership and its own background policy.
 - Added deterministic selection-policy tests for preferred paused sessions, stale preferences, automatic playing-session fallback, paused-session fallback, blank preferences and empty session lists.
 - Recorded long-form source-content extraction as a separate TODO: the origin is source-side truncation before copy handoff, not clipboard/display truncation; no extraction implementation is claimed.
-- Validation is pending on this branch. No APK is built or published while the signing migration gate remains unresolved.
+- Validation-only GitHub Actions run [#405](https://github.com/ysfclc/MOSAIC/actions/runs/46258875535) passed on commit `b1f9b9f2`: source verifier, 37 Python contract tests, Android unit-test tasks, `:app:lintDebug`, and read-only Room v1 schema verification (9 tables). `BUILD SUCCESSFUL` in 1m 33s.
+- Reports artifact: [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/46258875535/artifacts/15309307697), SHA-256 `33e5e680fb73e2e1640580f2891e3f373c580048c3e57d09bda4c416addd0720`, expires 2026-12-06.
+- APK assembly/signing/publication remained intentionally skipped. The public development keystore migration issue #1 remains open; no APK was issued.
 
 ## 2026-11-26 — Main validation-only CI #369
 
