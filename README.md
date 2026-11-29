@@ -63,9 +63,9 @@ The Android build uses Java 17, Android SDK platform `platforms;android-37.2`, B
 2. When using an external app, return to MOSAIC and open **Player**. Grant Android notification-listener access when prompted to expose the source's media session. MOSAIC can control only the actions that source and Android expose.
 3. Use **Follow** on one exposed session to keep that app as Player focus; **Unpin** returns to automatic focus. Choosing focus does not start or pause playback.
 4. The external mini-player stays available while navigating MOSAIC. It is labelled as external because the original app still owns that stream and controls its background behavior.
-4. For MOSAIC-native media, open **Explore → Device library** to scan audio or choose **Open file** to play a file without broad library permission.
-5. Use **Player** for native HTTPS/HLS streams and podcast feeds. MOSAIC's Media3 service owns those streams and exposes Android notification, lock-screen and supported Bluetooth controls.
-6. Open **Shield** for browser filtering and optional device-wide DNS protection controls.
+5. For MOSAIC-native media, open **Explore → Device library** to scan audio or choose **Open file** to play a file without broad library permission.
+6. Use **Player** for native HTTPS/HLS streams and podcast feeds. MOSAIC's Media3 service owns those streams and exposes Android notification, lock-screen and supported Bluetooth controls.
+7. Open **Shield** for browser filtering and optional device-wide DNS protection controls.
 
 Local library indexing and file selection remain audio-only. MOSAIC Browser can hand direct HTTPS HTML5 audio/video sources to the shared Media3 player, and the Player renders video frames through a native Media3 surface. DRM-protected, Media Source Extensions, blob and app-internal segmented streams remain unsupported; a full video library and picture-in-picture are later-phase work.
 
