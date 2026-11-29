@@ -15,4 +15,21 @@ internal object ExternalSessionSelectionPolicy {
         return sessionPackageNames.firstOrNull { it in playingPackageNames }
             ?: sessionPackageNames.firstOrNull()
     }
+
+    /**
+     * Keeps a paused, unpinned external session from hiding the user's paused native item.
+     * An explicit pin may keep a paused external session in focus; a playing external
+     * session may take focus when MOSAIC's native player is not playing.
+     */
+    fun shouldPreferExternalSession(
+        focusedPackageName: String?,
+        preferredPackageName: String?,
+        externalIsPlaying: Boolean,
+        hasNativeItem: Boolean,
+        nativeIsPlaying: Boolean,
+    ): Boolean {
+        if (focusedPackageName.isNullOrBlank()) return false
+        if (!hasNativeItem) return true
+        return !nativeIsPlaying && (externalIsPlaying || preferredPackageName == focusedPackageName)
+    }
 }

@@ -376,9 +376,13 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
         preferredPackageName = preferredExternalPackage,
     )
     val activeExternalSession = externalSessions.firstOrNull { it.packageName == focusedExternalPackage }
-    val preferExternalMiniPlayer = activeExternalSession != null &&
-        (currentItem == null || (controller?.isPlaying != true &&
-            (activeExternalSession.isPlaying || preferredExternalPackage == activeExternalSession.packageName)))
+    val preferExternalMiniPlayer = ExternalSessionSelectionPolicy.shouldPreferExternalSession(
+        focusedPackageName = activeExternalSession?.packageName,
+        preferredPackageName = preferredExternalPackage,
+        externalIsPlaying = activeExternalSession?.isPlaying == true,
+        hasNativeItem = currentItem != null,
+        nativeIsPlaying = controller?.isPlaying == true,
+    )
     val currentTitle = currentItem?.mediaMetadata?.title?.toString().orEmpty()
     val currentArtist = currentItem?.mediaMetadata?.artist?.toString().orEmpty()
 
@@ -1194,7 +1198,13 @@ private fun PlayerScreen(
             onSelectSession = onSelectExternalSession,
         )
         Spacer(Modifier.height(18.dp))
-        if (focusedExternalSession != null && (mediaItem == null || !isPlaying)) {
+        if (ExternalSessionSelectionPolicy.shouldPreferExternalSession(
+                focusedPackageName = focusedExternalSession?.packageName,
+                preferredPackageName = preferredExternalPackageName,
+                externalIsPlaying = focusedExternalSession?.isPlaying == true,
+                hasNativeItem = mediaItem != null,
+                nativeIsPlaying = isPlaying,
+            )) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 26.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
