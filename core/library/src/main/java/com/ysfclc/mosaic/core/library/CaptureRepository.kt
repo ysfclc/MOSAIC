@@ -123,11 +123,13 @@ class CaptureRepository(
             name.contains("credential") ||
             name.contains("password") ||
             name.contains("session") ||
+            name.contains("apikey") ||
             name.contains("api_key") ||
             name.contains("api-key") ||
+            name.contains("accesskey") ||
             name.contains("access_key") ||
             name.contains("access-key") ||
-            name == "auth" ||
+            name.startsWith("auth") ||
             name == "code" ||
             name == "sig" ||
             name == "key"
