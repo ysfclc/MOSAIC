@@ -86,6 +86,7 @@ fun CaptureReviewScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(records, key = { it.captureId }) { record ->
+                        val candidateUrl = record.candidateUrl
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.surface,
@@ -125,8 +126,8 @@ fun CaptureReviewScreen(
                                     fontSize = 10.sp,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (record.candidateUrl != null) {
-                                        Button(onClick = { onOpenLink(record.candidateUrl) }) { Text("Open link") }
+                                    if (candidateUrl != null) {
+                                        Button(onClick = { onOpenLink(candidateUrl) }) { Text("Open link") }
                                     } else {
                                         OutlinedButton(onClick = { onCopyText(record.rawText.orEmpty()) }) { Text("Copy text") }
                                     }
