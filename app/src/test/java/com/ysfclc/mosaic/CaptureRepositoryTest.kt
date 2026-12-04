@@ -93,7 +93,7 @@ class CaptureRepositoryTest {
             assertEquals(CaptureClassification.UNCLASSIFIED.name, record.classification)
             assertFalse(record.rawText.orEmpty().contains("secret-value"))
             assertTrue(record.rawText.orEmpty().contains("[link omitted"))
-            assertTrue(record.classificationReason.contains("ephemeral"))
+            assertTrue(record.classificationReason.contains("sensitive parameters"))
         } finally {
             database.close()
         }
