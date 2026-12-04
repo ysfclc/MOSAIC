@@ -123,7 +123,7 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("AdSkipPanel", app)
         self.assertIn("ACTION_ACCESSIBILITY_SETTINGS", app)
 
-    def test_android_text_share_opens_in_mosaic_browser(self):
+    def test_android_text_share_enters_durable_capture_review(self):
         manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
         activity = (ROOT / "app/src/main/java/com/ysfclc/mosaic/MainActivity.kt").read_text(encoding="utf-8")
         app = (ROOT / "app/src/main/java/com/ysfclc/mosaic/ui/MosaicApp.kt").read_text(encoding="utf-8")
@@ -132,7 +132,9 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn("text/plain", manifest)
         self.assertIn("Intent.EXTRA_TEXT", activity)
         self.assertIn("initialSharedText", app)
-        self.assertIn("Destination.BROWSER", app)
+        self.assertIn("Destination.CAPTURE", app)
+        self.assertIn("captureRepository.receiveSharedText(initialSharedText", app)
+        self.assertIn("CaptureReviewScreen(", app)
 
     def test_playback_service_owns_audio_focus_and_wake_mode(self):
         source = (ROOT / "core/media/src/main/java/com/ysfclc/mosaic/core/media/PlaybackService.kt").read_text(encoding="utf-8")
@@ -187,7 +189,10 @@ class ProjectContractTests(unittest.TestCase):
         build = (ROOT / "core/persistence/build.gradle.kts").read_text(encoding="utf-8")
         workflow = (ROOT / ".github/workflows/build-apk.yml").read_text(encoding="utf-8")
         self.assertIn(":core:persistence", settings)
-        self.assertIn("version = 1", database)
+        self.assertIn("version = 2", database)
+        self.assertIn("Migration(1, 2)", database)
+        self.assertIn("CaptureRecordEntity::class", database)
+        self.assertIn("abstract fun captures(): CaptureRecordDao", database)
         self.assertIn("exportSchema = true", database)
         self.assertIn("MediaCollectionItemEntity", entities)
         self.assertIn("suspend fun replaceQueue", daos)
