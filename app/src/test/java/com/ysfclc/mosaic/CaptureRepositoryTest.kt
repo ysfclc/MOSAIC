@@ -43,6 +43,7 @@ class CaptureRepositoryTest {
 
             assertEquals(first.captureId, duplicate.captureId)
             assertEquals("https://example.org/article", first.candidateUrl)
+            assertEquals("SHARE_URL", first.inputKind)
             assertEquals(CaptureClassification.WEB_RESOURCE.name, first.classification)
             assertEquals(CaptureStatus.NEEDS_REVIEW.name, first.status)
             assertEquals("com.example.source", first.sourcePackage)
@@ -66,6 +67,7 @@ class CaptureRepositoryTest {
             )
 
             assertNull(record.candidateUrl)
+            assertEquals("SHARE_URL", record.inputKind)
             assertEquals(CaptureClassification.UNCLASSIFIED.name, record.classification)
             assertFalse(record.rawText.orEmpty().contains("secret-value"))
             assertTrue(record.rawText.orEmpty().contains("[link omitted"))
