@@ -52,14 +52,14 @@ class CaptureRepository(
 
             CaptureRecordEntity(
                 captureId = UUID.randomUUID().toString(),
-                inputKind = if (safeUrl != null) CaptureInputKind.SHARE_URL.name else CaptureInputKind.SHARE_TEXT.name,
+                inputKind = if (hasUrl) CaptureInputKind.SHARE_URL.name else CaptureInputKind.SHARE_TEXT.name,
                 rawText = rawText,
                 candidateUrl = safeUrl,
                 mimeType = null,
                 displayName = null,
                 status = CaptureStatus.NEEDS_REVIEW.name,
                 classification = classification.name,
-                confidence = if (safeUrl != null) 0.96f else null,
+                confidence = null,
                 classificationReason = reason,
                 sourcePackage = sourcePackage?.takeIf { it.isNotBlank() },
                 createdAtEpochMs = nowEpochMs,
