@@ -20,6 +20,21 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
+/** A persisted row whose kind cannot safely be treated as a supported playable media type. */
+data class UnclassifiedLibraryRecord(
+    val mediaId: String,
+    val rawKind: String,
+    val sourceId: String,
+    val sourceItemId: String,
+    val title: String,
+    val creator: String?,
+    val collectionTitle: String?,
+    val mimeType: String?,
+    val primaryUri: String?,
+    val availability: String,
+    val classificationReason: String,
+)
+
 /**
  * Source-neutral, local-first library index.
  *
@@ -34,6 +49,15 @@ class LibraryRepository(
     fun observeVisible(): Flow<List<MediaItemRecord>> =
         database.mediaItems().observeVisibleWithLocations().map { items ->
             items.mapNotNull { it.toMediaRecord() }
+        }
+
+    /**
+     * Keeps legacy/unknown kinds discoverable without coercing them into AUDIO
+     * or allowing them into the playable Library projection.
+     */
+    fun observeUnclassified(): Flow<List<UnclassifiedLibraryRecord>> =
+        database.mediaItems().observeUnclassifiedWithLocations().map { items ->
+            items.map { it.toUnclassifiedRecord() }
         }
 
     /**
@@ -191,7 +215,9 @@ class LibraryRepository(
 
 private fun MediaItemWithLocations.toMediaRecord(): MediaItemRecord? {
     val location = locations.firstOrNull { it.role == "PRIMARY" } ?: locations.firstOrNull() ?: return null
-    val kind = runCatching { MediaKind.valueOf(item.kind) }.getOrDefault(MediaKind.AUDIO)
+    val kind = runCatching { MediaKind.valueOf(item.kind) }.getOrNull()
+        ?.takeUnless { it == MediaKind.WEB_CAPTURE }
+        ?: return null
     return MediaItemRecord(
         id = item.sourceItemId,
         sourceId = item.sourceId,
@@ -204,5 +230,27 @@ private fun MediaItemWithLocations.toMediaRecord(): MediaItemRecord? {
         artworkUri = item.artworkUri,
         kind = kind,
         addedAtEpochSeconds = item.addedAtEpochMs / 1_000L,
+    )
+}
+
+private fun MediaItemWithLocations.toUnclassifiedRecord(): UnclassifiedLibraryRecord {
+    val item = item
+    val primaryLocation = locations.firstOrNull { it.role == "PRIMARY" } ?: locations.firstOrNull()
+    val reason = when (item.kind) {
+        MediaKind.WEB_CAPTURE.name -> "Legacy web capture requires typed web-resource review."
+        else -> "Unrecognised stored media kind: " + item.kind
+    }
+    return UnclassifiedLibraryRecord(
+        mediaId = item.mediaId,
+        rawKind = item.kind,
+        sourceId = item.sourceId,
+        sourceItemId = item.sourceItemId,
+        title = item.title,
+        creator = item.creator,
+        collectionTitle = item.collectionTitle,
+        mimeType = item.mimeType,
+        primaryUri = primaryLocation?.uri,
+        availability = item.availability,
+        classificationReason = reason,
     )
 }
