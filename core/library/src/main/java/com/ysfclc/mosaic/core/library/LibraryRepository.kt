@@ -234,23 +234,23 @@ private fun MediaItemWithLocations.toMediaRecord(): MediaItemRecord? {
 }
 
 private fun MediaItemWithLocations.toUnclassifiedRecord(): UnclassifiedLibraryRecord {
-    val item = item
+    val entity = this.item
     val primaryLocation = locations.firstOrNull { it.role == "PRIMARY" } ?: locations.firstOrNull()
-    val reason = when (item.kind) {
+    val reason = when (entity.kind) {
         MediaKind.WEB_CAPTURE.name -> "Legacy web capture requires typed web-resource review."
-        else -> "Unrecognised stored media kind: " + item.kind
+        else -> "Unrecognised stored media kind: " + entity.kind
     }
     return UnclassifiedLibraryRecord(
-        mediaId = item.mediaId,
-        rawKind = item.kind,
-        sourceId = item.sourceId,
-        sourceItemId = item.sourceItemId,
-        title = item.title,
-        creator = item.creator,
-        collectionTitle = item.collectionTitle,
-        mimeType = item.mimeType,
+        mediaId = entity.mediaId,
+        rawKind = entity.kind,
+        sourceId = entity.sourceId,
+        sourceItemId = entity.sourceItemId,
+        title = entity.title,
+        creator = entity.creator,
+        collectionTitle = entity.collectionTitle,
+        mimeType = entity.mimeType,
         primaryUri = primaryLocation?.uri,
-        availability = item.availability,
+        availability = entity.availability,
         classificationReason = reason,
     )
 }
