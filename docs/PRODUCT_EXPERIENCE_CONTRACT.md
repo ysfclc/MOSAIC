@@ -229,6 +229,8 @@ No APK or release is permitted while either gate is red. A successful compile is
 - `MediaKind` currently includes `WEB_CAPTURE`; new writes must not use it as a generic catch-all for arbitrary web pages.
 - `MediaItemRecord.kind` currently defaults to `AUDIO`; this default must be removed or made impossible at untrusted ingestion boundaries before capture writes are connected.
 - The library mapper currently converts unknown persisted values to `AUDIO`; this must be replaced with explicit unknown handling.
+- `observeVisibleWithLocations()` only returns available rows, and `observeVisible()` then uses `mapNotNull`; an unknown row or row without a location can disappear from the normal Library projection. The triage query must read raw persisted rows independently so unresolved data remains discoverable.
+- `MediaItemRecord.kind` defaults to `AUDIO`; production constructors found in the current source explicitly set the kind, while one identity test relies on the default. Removing the default is therefore a narrow, testable API correction, but all constructors must be rechecked in CI.
 - Android `ACTION_SEND` currently routes extracted shared text to Browser; a durable capture repository/review flow is not established by that entry point.
 - Existing design implementation is concentrated in a large `MosaicApp.kt`; screen extraction should follow a token/component foundation, not precede it.
 
