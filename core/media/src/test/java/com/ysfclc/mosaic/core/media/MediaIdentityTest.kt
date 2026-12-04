@@ -34,6 +34,7 @@ class MediaIdentityTest {
             sourceId = "device-library",
             title = "A track",
             uri = "content://media/external/audio/media/42",
+            kind = MediaKind.AUDIO,
         )
 
         assertEquals(
