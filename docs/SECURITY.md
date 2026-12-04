@@ -11,6 +11,17 @@
 - A workflow upload is public-repository content if the repository is public. Never upload confidential media, account exports or signing keys.
 
 
+## Kotlin Gradle plugin security advisory — CVE-2026-53914
+
+- **Finding:** the repository pinned Kotlin Gradle tooling at `2.2.10`, which is within the affected range (`< 2.4.20-Beta1`) for unsafe deserialization of build-cache metadata (GHSA-r937-wjx7-w2jp / CVE-2026-53914).
+- **Impact boundary:** this is a build-time toolchain vulnerability, not evidence of an Android runtime exploit. The reviewed advisory rates it Moderate (CVSS 6.7) and describes local attack prerequisites.
+- **Remediation candidate:** pin `org.jetbrains.kotlin.plugin.compose` to `2.4.21`; use KSP `2.3.14`, whose version line is independent of the Kotlin compiler. Keep AGP `9.1.1`, Gradle `9.3.1`, Java `17`, and the Room schema unchanged.
+- **Compatibility basis:** Kotlin 2.4.20–2.4.21 documents compatibility through AGP 9.3.1 and Gradle 9.7.0; the current project versions fall inside those ranges. The Compose compiler Gradle plugin must match the Kotlin compiler version.
+- **Verification boundary:** this candidate is not considered remediated until GitHub Actions passes source checks, Python tests, Android unit tests, lint, and the read-only Room schema check. A full resolved transitive dependency/SBOM review remains open under SEC-004. No APK build or release is authorized by this change.
+
+References: [GitHub Advisory GHSA-r937-wjx7-w2jp](https://github.com/advisories/GHSA-r937-wjx7-w2jp), [JetBrains fixed security issues](https://www.jetbrains.com/privacy-security/issues-fixed/?product=Kotlin), [Kotlin Gradle/AGP compatibility](https://kotlinlang.org/docs/gradle-configure-project.html), [Compose compiler migration](https://kotlinlang.org/docs/compose-compiler-migration-guide.html), [KSP releases and compatibility](https://github.com/google/ksp/releases).
+
+
 ## APK signing-key rotation — release blocker
 
 The public repository tracks `tools/mosaic-debug-signing-key.b64`. Its certificate (SHA-256 `700b857678b343aed93f7a7280e7d777df73c3f5f5e5024d94c119a4578079d0`) signed earlier installs, including unauthorized prerelease #347. Treat that identity as compromised. It must never again be the sole signer for a supported MOSAIC build.

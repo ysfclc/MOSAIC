@@ -190,3 +190,10 @@ MOSAIC is a local-first native Android personal media operating system. It unifi
 - The current Room/database development line is now in `main`; the older media-library, MediaStore delta-indexing, Room schema check-in and Room v1 contract branches are ancestors of that line. The independent continuity branch contained only two older documentation commits, superseded by the current ledger/task board; those commits are now preserved as a second parent in main merge commit `043e72e454a691291020f33224d3ac274eaabaae`, without replacing current files.
 - Main retains its original `PROJECT_STATE.md` handoff while incorporating the newer MOS-R012 traceability row from the development branch.
 - APK generation/publication remains locked. The public development signing identity must be replaced and install-in-place migration tested before a new APK is issued.
+
+
+## 2026-12-04 — Kotlin build-toolchain security candidate
+
+- Audit identified CVE-2026-53914 / GHSA-r937-wjx7-w2jp: pinned Kotlin Gradle tooling 2.2.10 is below the patched 2.4.20-Beta1 threshold.
+- Dedicated branch `security/kotlin-toolchain-cve-2026-53914` proposes Kotlin Compose plugin 2.4.21 and KSP 2.3.14; AGP 9.1.1, Gradle 9.3.1, Java 17 and Room v1 schema are intentionally unchanged.
+- Status: CI and schema verification pending. SEC-004 remains IN PROGRESS until the resolved dependency graph is audited. No APK assembly/publication.
