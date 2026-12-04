@@ -54,6 +54,28 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun safeMediaQueryIsKeptWhileTrackingParametersAndFragmentAreRemoved() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, MosaicDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = CaptureRepository(context, database)
+            val record = repository.receiveSharedText(
+                "Watch https://www.youtube.com/watch?v=abc123&utm_source=share#t=45",
+                nowEpochMs = 25_000L,
+            )
+
+            assertEquals("https://www.youtube.com/watch?v=abc123", record.candidateUrl)
+            assertTrue(record.rawText.orEmpty().contains("https://www.youtube.com/watch?v=abc123"))
+            assertFalse(record.rawText.orEmpty().contains("utm_source"))
+            assertFalse(record.rawText.orEmpty().contains("#t=45"))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun ephemeralUrlIsRedactedAndNeverStoredAsCandidateOrRawText() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, MosaicDatabase::class.java)
