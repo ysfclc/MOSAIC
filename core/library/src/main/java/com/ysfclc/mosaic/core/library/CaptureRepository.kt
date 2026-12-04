@@ -39,7 +39,7 @@ class CaptureRepository(
             is UrlSanitization.Safe -> sharedText.replace(extracted!!, safeUrl!!)
             is UrlSanitization.Rejected -> sharedText.replace(
                 extracted!!,
-                "[link omitted: URL contains credentials or sensitive parameters]",
+                "[link omitted: URL contains unsupported or sensitive data]",
             )
             null -> sharedText
         }.take(MAX_CAPTURE_LENGTH)
@@ -47,7 +47,7 @@ class CaptureRepository(
         val classification = if (safeUrl != null) CaptureClassification.WEB_RESOURCE else CaptureClassification.UNCLASSIFIED
         val reason = when (sanitized) {
             is UrlSanitization.Safe -> "HTTPS link detected. Confirm the destination before saving it."
-            is UrlSanitization.Rejected -> "A link was detected but was not persisted because it contains credentials or sensitive parameters. Review the shared text."
+            is UrlSanitization.Rejected -> "A link was detected but was not persisted because it contains an unsupported scheme, credentials, or sensitive parameters. Review the shared text."
             null -> "No supported media destination was detected. Review the text and choose what to do next."
         }
 
