@@ -2,6 +2,8 @@ package com.ysfclc.mosaic.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -53,6 +55,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -113,6 +116,8 @@ import com.ysfclc.mosaic.PlaybackHistoryEntry
 import com.ysfclc.mosaic.LegacyPreferencesImporter
 import com.ysfclc.mosaic.PlaybackHistoryStore
 import com.ysfclc.mosaic.core.library.MediaStoreCatalog
+import com.ysfclc.mosaic.core.library.CaptureRepository
+import com.ysfclc.mosaic.core.persistence.CaptureRecordEntity
 import com.ysfclc.mosaic.core.library.LibraryRepository
 import com.ysfclc.mosaic.core.library.LocalMediaSourceAdapter
 import com.ysfclc.mosaic.core.media.MediaItemRecord
@@ -137,7 +142,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private enum class Destination(val title: String) {
-    HOME("Home"), EXPLORE("Explore"), LIBRARY("Library"), PLAYER("Player"), SHIELD("Shield"), BROWSER("Browser")
+    HOME("Home"), EXPLORE("Explore"), CAPTURE("Capture"), LIBRARY("Library"), PLAYER("Player"), SHIELD("Shield"), BROWSER("Browser")
 }
 
 @OptIn(ExperimentalAnimationApi::class)
@@ -146,6 +151,8 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
     val context = LocalContext.current
     val catalog = remember(context) { MediaStoreCatalog(context.applicationContext) }
     val libraryRepository = remember(context) { LibraryRepository(context.applicationContext) }
+    val captureRepository = remember(context) { CaptureRepository(context.applicationContext) }
+    val pendingCaptures by captureRepository.observeNeedsReview().collectAsState(initial = null as List<CaptureRecordEntity>?)
     val tracks by libraryRepository.observeVisible().collectAsState(initial = emptyList())
     val historyStore = remember(context) { PlaybackHistoryStore(context.applicationContext) }
     val playback = remember(context) { PlaybackConnection(context.applicationContext) }
@@ -158,6 +165,8 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
 
     var destination by remember { mutableStateOf(Destination.HOME) }
     var pendingBrowserUrl by remember { mutableStateOf<String?>(null) }
+    var captureError by remember { mutableStateOf<String?>(null) }
+    var retrySharedText by remember { mutableStateOf<String?>(null) }
     var externalSessions by remember { mutableStateOf(emptyList<ExternalMediaSession>()) }
     var notificationAccess by remember { mutableStateOf(ExternalMediaSessionBridge.hasNotificationAccess(context)) }
     var adSkipEnabled by remember { mutableStateOf(AdSkipAccessibilityStatus.isEnabled(context)) }
@@ -192,8 +201,16 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
 
     LaunchedEffect(initialSharedText) {
         if (!initialSharedText.isNullOrBlank()) {
-            pendingBrowserUrl = initialSharedText
-            destination = Destination.BROWSER
+            retrySharedText = initialSharedText
+            destination = Destination.CAPTURE
+            runCatching {
+                captureRepository.receiveSharedText(initialSharedText, sourcePackage = context.packageName)
+            }.onSuccess {
+                retrySharedText = null
+                captureError = null
+            }.onFailure { error ->
+                captureError = error.message ?: "The shared item could not be saved locally."
+            }
             onSharedTextConsumed()
         }
     }
@@ -420,6 +437,37 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
                         onOpenShield = { destination = Destination.SHIELD },
                         onScan = requestScan,
                         onOpenFile = openFile,
+                    )
+                    Destination.CAPTURE -> CaptureReviewScreen(
+                        records = pendingCaptures,
+                        errorMessage = captureError,
+                        onOpenLink = { address ->
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
+                                .onFailure { captureError = "No app could open this link." }
+                        },
+                        onCopyText = { value ->
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("MOSAIC capture", value))
+                        },
+                        onDismiss = { captureId ->
+                            coroutineScope.launch {
+                                captureRepository.dismiss(captureId)
+                            }
+                        },
+                        onRetry = {
+                            retrySharedText?.let { value ->
+                                coroutineScope.launch {
+                                    runCatching {
+                                        captureRepository.receiveSharedText(value, sourcePackage = context.packageName)
+                                    }.onSuccess {
+                                        retrySharedText = null
+                                        captureError = null
+                                    }.onFailure { error ->
+                                        captureError = error.message ?: "The shared item could not be saved locally."
+                                    }
+                                }
+                            }
+                        },
                     )
                     Destination.LIBRARY -> LibraryScreen(
                         tracks = tracks,
@@ -1870,6 +1918,7 @@ private fun BottomNavigation(selected: Destination, onSelect: (Destination) -> U
         val destinations = listOf(
             Triple(Destination.HOME, Icons.Default.Home, "Home"),
             Triple(Destination.EXPLORE, Icons.Default.Language, "Explore"),
+            Triple(Destination.CAPTURE, Icons.Default.BookmarkAdd, "Capture"),
             Triple(Destination.LIBRARY, Icons.Default.LibraryMusic, "Library"),
             Triple(Destination.PLAYER, Icons.Default.Waves, "Player"),
             Triple(Destination.SHIELD, Icons.Default.Shield, "Shield"),
