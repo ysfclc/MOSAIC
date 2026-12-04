@@ -204,7 +204,7 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
             retrySharedText = initialSharedText
             destination = Destination.CAPTURE
             runCatching {
-                captureRepository.receiveSharedText(initialSharedText, sourcePackage = context.packageName)
+                captureRepository.receiveSharedText(initialSharedText)
             }.onSuccess {
                 retrySharedText = null
                 captureError = null
@@ -458,7 +458,7 @@ fun MosaicApp(initialSharedText: String? = null, onSharedTextConsumed: () -> Uni
                             retrySharedText?.let { value ->
                                 coroutineScope.launch {
                                     runCatching {
-                                        captureRepository.receiveSharedText(value, sourcePackage = context.packageName)
+                                        captureRepository.receiveSharedText(value)
                                     }.onSuccess {
                                         retrySharedText = null
                                         captureError = null
