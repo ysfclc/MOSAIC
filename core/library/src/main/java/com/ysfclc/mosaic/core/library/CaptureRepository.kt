@@ -5,9 +5,11 @@ import androidx.room.withTransaction
 import com.ysfclc.mosaic.core.persistence.CaptureRecordEntity
 import com.ysfclc.mosaic.core.persistence.MosaicDatabase
 import com.ysfclc.mosaic.core.persistence.MosaicDatabaseProvider
-import com.ysfclc.mosaic.core.persistence.SafeMediaLocatorPolicy
 import kotlinx.coroutines.flow.Flow
 import java.net.URI
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
+import java.util.Locale
 import java.util.UUID
 
 enum class CaptureInputKind { SHARE_TEXT, SHARE_URL }
@@ -30,20 +32,23 @@ class CaptureRepository(
         require(sharedText.length <= MAX_CAPTURE_LENGTH) { "Shared text is too large to capture." }
 
         val extracted = URL_PATTERN.find(sharedText)?.value?.trimEnd('.', ',', ')', ']', '}', '!')
-        val parsed = extracted?.let { runCatching { URI(it) }.getOrNull() }
-        val safeUrl = extracted?.takeIf { SafeMediaLocatorPolicy.isSafe(it) && parsed?.scheme.equals("https", ignoreCase = true) }
+        val sanitized = extracted?.let(::sanitizeHttpsUrl)
+        val safeUrl = (sanitized as? UrlSanitization.Safe)?.value
         val hasUrl = extracted != null
-        val rawText = if (hasUrl && safeUrl == null) {
-            sharedText.replace(extracted!!, "[link omitted: URL contains unsupported or ephemeral data]")
-        } else {
-            sharedText
+        val rawText = when (sanitized) {
+            is UrlSanitization.Safe -> sharedText.replace(extracted!!, safeUrl!!)
+            is UrlSanitization.Rejected -> sharedText.replace(
+                extracted!!,
+                "[link omitted: URL contains credentials or sensitive parameters]",
+            )
+            null -> sharedText
         }.take(MAX_CAPTURE_LENGTH)
 
         val classification = if (safeUrl != null) CaptureClassification.WEB_RESOURCE else CaptureClassification.UNCLASSIFIED
-        val reason = when {
-            safeUrl != null -> "HTTPS link detected. Confirm the destination before saving it."
-            hasUrl -> "A link was detected but was not persisted because its URL contains unsupported or ephemeral data. Review the shared text."
-            else -> "No supported media destination was detected. Review the text and choose what to do next."
+        val reason = when (sanitized) {
+            is UrlSanitization.Safe -> "HTTPS link detected. Confirm the destination before saving it."
+            is UrlSanitization.Rejected -> "A link was detected but was not persisted because it contains credentials or sensitive parameters. Review the shared text."
+            null -> "No supported media destination was detected. Review the text and choose what to do next."
         }
 
         return database.withTransaction {
@@ -74,6 +79,67 @@ class CaptureRepository(
             status = CaptureStatus.DISMISSED.name,
             updatedAtEpochMs = nowEpochMs,
         ) == 1
+
+    private sealed interface UrlSanitization {
+        data class Safe(val value: String) : UrlSanitization
+        data object Rejected : UrlSanitization
+    }
+
+    private fun sanitizeHttpsUrl(raw: String): UrlSanitization {
+        val uri = runCatching { URI(raw) }.getOrNull() ?: return UrlSanitization.Rejected
+        if (!uri.scheme.equals("https", ignoreCase = true) ||
+            uri.host.isNullOrBlank() ||
+            uri.rawUserInfo != null ||
+            (uri.port != -1 && uri.port !in 1..65535)
+        ) return UrlSanitization.Rejected
+
+        val queryParts = uri.rawQuery?.split('&').orEmpty().filter { it.isNotBlank() }
+        if (queryParts.any { isSensitiveParameter(it.substringBefore('=')) }) {
+            return UrlSanitization.Rejected
+        }
+        val retainedQuery = queryParts.filterNot { isTrackingParameter(it.substringBefore('=')) }
+        val path = uri.rawPath?.ifBlank { "/" } ?: "/"
+        val normalized = buildString {
+            append("https://")
+            append(uri.rawAuthority)
+            append(path)
+            if (retainedQuery.isNotEmpty()) {
+                append('?')
+                append(retainedQuery.joinToString("&"))
+            }
+        }
+        return UrlSanitization.Safe(normalized)
+    }
+
+    private fun isSensitiveParameter(rawName: String): Boolean {
+        val name = runCatching {
+            URLDecoder.decode(rawName, StandardCharsets.UTF_8.name())
+        }.getOrDefault(rawName).lowercase(Locale.ROOT)
+        return name.startsWith("x-amz-") ||
+            name.startsWith("x-goog-") ||
+            name.contains("token") ||
+            name.contains("secret") ||
+            name.contains("signature") ||
+            name.contains("credential") ||
+            name.contains("password") ||
+            name.contains("session") ||
+            name.contains("api_key") ||
+            name.contains("api-key") ||
+            name.contains("access_key") ||
+            name.contains("access-key") ||
+            name == "auth" ||
+            name == "code" ||
+            name == "sig" ||
+            name == "key"
+    }
+
+    private fun isTrackingParameter(rawName: String): Boolean {
+        val name = runCatching {
+            URLDecoder.decode(rawName, StandardCharsets.UTF_8.name())
+        }.getOrDefault(rawName).lowercase(Locale.ROOT)
+        return name.startsWith("utm_") ||
+            name in setOf("fbclid", "gclid", "dclid", "msclkid", "mc_cid", "mc_eid", "ref_src")
+    }
 
     private companion object {
         const val MAX_CAPTURE_LENGTH = 16_384
