@@ -114,6 +114,15 @@ fun CaptureReviewScreen(
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                record.rawText?.takeIf { it.isNotBlank() && it != candidateUrl }?.let { contextText ->
+                                    Text(
+                                        contextText,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp,
+                                        maxLines = 4,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                                 Text(
                                     record.classificationReason,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
