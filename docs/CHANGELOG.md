@@ -1,8 +1,10 @@
-## 2026-12-04 — Kotlin build-toolchain security remediation candidate
+## 2026-12-04 — Kotlin build-toolchain security remediation verified
 
 - Identified CVE-2026-53914 / GHSA-r937-wjx7-w2jp affecting Kotlin Gradle tooling versions below 2.4.20-Beta1; the repository was pinned to 2.2.10.
-- Proposed Kotlin Compose plugin 2.4.21 and KSP 2.3.14 while retaining AGP 9.1.1, Gradle 9.3.1, Java 17 and the checked-in Room v1 schema.
-- CI compatibility, unit tests, lint and schema verification are pending on the dedicated security branch. Full resolved dependency/SBOM review remains open. No APK was built or published.
+- Upgraded the Kotlin Compose plugin to 2.4.21 and KSP to 2.3.14; AGP 9.1.1, Gradle 9.3.1, Java 17 and the Room v1 schema remain unchanged.
+- Validation-only GitHub Actions run [#47306744115](https://github.com/ysfclc/MOSAIC/actions/runs/47306744115) passed: 37 Python contract tests, 67 Android unit tests (0 failures/errors/skips), Kotlin/KSP processing, lint and read-only Room schema verification (9 tables).
+- Lint remains at 35 warnings and 1 hint, matching the main baseline. Report artifact [15825679823](https://github.com/ysfclc/MOSAIC/actions/runs/47306744115/artifacts/15825679823), SHA-256 `a601083cc0088f20393688088d434f0a8b81e8f48b9b8017d948bf310d5e8b71`.
+- No APK was assembled or published. SEC-004 remains IN PROGRESS pending a full resolved transitive dependency/SBOM audit.
 
 ## 2026-11-26 — Main validation-only CI #369
 

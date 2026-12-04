@@ -192,8 +192,10 @@ MOSAIC is a local-first native Android personal media operating system. It unifi
 - APK generation/publication remains locked. The public development signing identity must be replaced and install-in-place migration tested before a new APK is issued.
 
 
-## 2026-12-04 — Kotlin build-toolchain security candidate
+## 2026-12-04 — Kotlin build-toolchain security remediation verified
 
 - Audit identified CVE-2026-53914 / GHSA-r937-wjx7-w2jp: pinned Kotlin Gradle tooling 2.2.10 is below the patched 2.4.20-Beta1 threshold.
-- Dedicated branch `security/kotlin-toolchain-cve-2026-53914` proposes Kotlin Compose plugin 2.4.21 and KSP 2.3.14; AGP 9.1.1, Gradle 9.3.1, Java 17 and Room v1 schema are intentionally unchanged.
-- Status: CI and schema verification pending. SEC-004 remains IN PROGRESS until the resolved dependency graph is audited. No APK assembly/publication.
+- Dedicated branch `security/kotlin-toolchain-cve-2026-53914` upgrades Kotlin Compose plugin to 2.4.21 and KSP to 2.3.14; AGP 9.1.1, Gradle 9.3.1, Java 17 and Room v1 schema remain unchanged.
+- Validation-only CI [#47306744115](https://github.com/ysfclc/MOSAIC/actions/runs/47306744115) passed: source verifier, 37 Python tests, 67 Android tests (0 failures/errors/skips), Kotlin/KSP processing, lint and unchanged 9-table Room schema. Lint remains at 35 warnings and 1 hint, matching the main baseline.
+- Report artifact [15825679823](https://github.com/ysfclc/MOSAIC/actions/runs/47306744115/artifacts/15825679823), SHA-256 `a601083cc0088f20393688088d434f0a8b81e8f48b9b8017d948bf310d5e8b71`.
+- No APK was assembled or published. SEC-004 remains IN PROGRESS until the full resolved transitive dependency/SBOM audit is completed.
