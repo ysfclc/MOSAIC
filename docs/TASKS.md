@@ -149,3 +149,17 @@ Current implementation remains a foundation, but it is broader than local audio:
 | SEC-005 | Replace exposed development signing identity and verify migration | IN PROGRESS | User approved the v3 lineage migration. New RSA-4096 key is generated outside Git; expected certificate SHA-256 is `58205766cd01f75e51a13f8d7aeae08b7619de58749dc2fd4a46cb32b39cb647`. Configure `MOSAIC_RELEASE_KEYSTORE_BASE64`, `MOSAIC_RELEASE_KEYSTORE_PASSWORD`, `MOSAIC_RELEASE_KEY_ALIAS`, and `MOSAIC_RELEASE_KEY_PASSWORD`; run the manual candidate workflow on `security/signing-lineage-migration`; then test install-over-existing-app/data preservation on API 34. No release publication until device acceptance and remaining security gates pass. |
 
 | GOV-004 | Restore direct-push CI as validation-only (unit tests + lint, no APK) | DONE | Validation-only direct-push workflow passed on main in run [#369](https://github.com/ysfclc/MOSAIC/actions/runs/45859434855); source/Python checks, 67 Android unit tests (0 failures/errors/skips), lint and unchanged 9-table Room schema validation passed without APK assembly or publication. Lint: 34 warnings and 1 hint; artifact 15137537092. ZIP import remains paused under GOV-001. |
+
+
+## Intelligence architecture and roadmap
+
+The design baseline is [docs/INTELLIGENCE_ARCHITECTURE.md](INTELLIGENCE_ARCHITECTURE.md). Intelligence is a cross-source capability layer, not a chatbot-first screen. Preserve local-first operation, optional inference, immutable originals, source provenance, timestamped evidence, user approval and visible job lifecycle.
+
+| ID | Task | Status | Verification / note |
+|---|---|---|---|
+| INT-001 | Define provider-neutral Intelligence architecture and staged roadmap | DONE | `docs/INTELLIGENCE_ARCHITECTURE.md`; design only, no runtime implementation claimed |
+| INT-002 | Add typed processing-job/artifact persistence with migration from Room v2 | TODO | Must include schema export, migration/reopen tests, provenance and integrity hashes |
+| INT-003 | Add engine capability registry and cancellable job orchestration | TODO | No model/runtime selection until contract and job lifecycle are tested |
+| INT-004 | Deliver timestamped transcript for user-selected local media | TODO | On-device first where viable; remote processing requires per-action disclosure and consent |
+| INT-005 | Add translation, chapters, evidence-linked summaries and semantic retrieval | TODO | Separate derived artifacts; preserve source transcript and time evidence |
+| INT-006 | Add rule-based smart collections and user-controlled automation | TODO | Model suggestions remain proposals; no silent or destructive actions |
