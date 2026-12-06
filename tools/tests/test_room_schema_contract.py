@@ -94,6 +94,36 @@ class RoomMigrationContractTests(unittest.TestCase):
         self.assertEqual(entities["playback_history"]["foreignKeys"][0]["onDelete"], "SET NULL")
         self.assertEqual(entities["playback_queue_entries"]["foreignKeys"][0]["onDelete"], "SET NULL")
 
+    def test_generated_room_v2_schema_contains_durable_capture_records(self):
+        schema_path = ROOT / "core/persistence/schemas/com.ysfclc.mosaic.core.persistence.MosaicDatabase/2.json"
+        if not schema_path.is_file():
+            self.fail("Room v2 schema must be checked in with the Capture migration.")
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        database = schema["database"]
+        self.assertEqual(schema["formatVersion"], 1)
+        self.assertEqual(database["version"], 2)
+        self.assertEqual(database["identityHash"], "0bc91308f221ea1931cb10056ec56cb7")
+        entities = {entity["tableName"]: entity for entity in database["entities"]}
+        self.assertEqual(set(entities), {
+            "media_items", "media_locations", "media_collections",
+            "media_collection_items", "playback_history",
+            "playback_queue_state", "playback_queue_entries",
+            "playback_timer_state", "migration_markers", "capture_records",
+        })
+        capture = entities["capture_records"]
+        self.assertEqual(
+            {field["fieldPath"] for field in capture["fields"]},
+            {
+                "captureId", "inputKind", "rawText", "candidateUrl", "mimeType",
+                "displayName", "status", "classification", "confidence",
+                "classificationReason", "sourcePackage", "createdAtEpochMs", "updatedAtEpochMs",
+            },
+        )
+        self.assertEqual(
+            {index["name"] for index in capture["indices"]},
+            {"index_capture_records_status_createdAtEpochMs", "index_capture_records_inputKind"},
+        )
+
     def test_queue_state_and_timer_are_first_class_persistent_entities(self):
         self.assertIn("PlaybackQueueStateEntity::class", self.database)
         self.assertIn("PlaybackQueueEntryEntity::class", self.database)
