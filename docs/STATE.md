@@ -1,5 +1,5 @@
 # State Ledger
-_Last updated: 2026-12-06 — PR #5 external-session focus, PR #6 toolchain security, PR #7 experience contract, PR #8 unknown media recovery and PR #9 durable capture integrated into main; CI verification pending; no APK issued._
+_Last updated: 2026-12-06 — consolidation updates landed; test blockers diagnosed and corrected in source; CI rerun pending; Intelligence architecture documented; no final APK issued._
 
 ## 1. Product snapshot
 MOSAIC is a local-first native Android personal media operating system. It unifies discovery, source access, playback continuity, a durable personal library and ad/tracker protection across local files, browser media, streams, podcasts/radio and third-party apps. The two primary pillars are cross-source background playback/control and broad ad/tracker blocking. Completion requires source-by-source real-device evidence, honest playback-ownership labels, measured filtering coverage/limits and a reliable unified media experience; CI success alone is not product acceptance. Canonical north star: `docs/MOSAIC_PRODUCT_VISION.md`; narrative requirements: `docs/PRODUCT_SPEC.md`; requirement/test traceability: `docs/SPEC.md`; architecture constraints: `docs/DECISIONS.md`.
@@ -200,3 +200,11 @@ MOSAIC is a local-first native Android personal media operating system. It unifi
 - Validation-only CI [#47306744115](https://github.com/ysfclc/MOSAIC/actions/runs/47306744115) passed: source verifier, 37 Python tests, 67 Android tests (0 failures/errors/skips), Kotlin/KSP processing, lint and unchanged 9-table Room schema. Lint remains at 35 warnings and 1 hint, matching the main baseline.
 - Report artifact [15825679823](https://github.com/ysfclc/MOSAIC/actions/runs/47306744115/artifacts/15825679823), SHA-256 `a601083cc0088f20393688088d434f0a8b81e8f48b9b8017d948bf310d5e8b71`.
 - No APK was assembled or published. SEC-004 remains IN PROGRESS until the full resolved transitive dependency/SBOM audit is completed.
+
+
+## 7. Intelligence readiness
+
+| Area | State | Notes |
+|---|---|---|
+| Intelligence architecture | 🟡 design baseline | `docs/INTELLIGENCE_ARCHITECTURE.md` defines provider-neutral engines, job lifecycle, typed artifacts, provenance, privacy boundaries and staged capabilities. No model runtime or processing tables are implemented yet. First implementation depends on green consolidation validation and a tested Room migration from schema v2. |
+| Release verification | 🟡 blocked | Run #459 exposed six Robolectric SDK artifact fetch failures due HTTP 429 from `repo1.maven.org` and two share-intent tests using unmocked Android `Intent` methods. CI source fixes now route Robolectric to canonical Maven Central and test the pure share-text policy without framework stubs; new workflow run still needs confirmation. |
