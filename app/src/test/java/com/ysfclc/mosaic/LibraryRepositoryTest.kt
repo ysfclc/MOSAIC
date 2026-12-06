@@ -13,6 +13,8 @@ import com.ysfclc.mosaic.core.media.MediaSourceDescriptor
 import com.ysfclc.mosaic.core.media.ResolvedMediaSource
 import com.ysfclc.mosaic.core.media.SourceCapabilities
 import com.ysfclc.mosaic.core.persistence.MosaicDatabase
+import com.ysfclc.mosaic.core.persistence.MediaItemEntity
+import com.ysfclc.mosaic.core.persistence.MediaLocationEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -28,6 +30,65 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LibraryRepositoryTest {
+    @Test
+    fun unknownAndLegacyWebKindsAreNotCoercedAndRemainReviewable() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, MosaicDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val unknown = MediaItemEntity(
+                mediaId = "legacy:offer",
+                sourceId = "legacy-source",
+                sourceItemId = "offer-1",
+                kind = "OFFER",
+                title = "Shared listing",
+                addedAtEpochMs = 1_000L,
+                updatedAtEpochMs = 2_000L,
+            )
+            val legacyWeb = MediaItemEntity(
+                mediaId = "legacy:web",
+                sourceId = "legacy-source",
+                sourceItemId = "web-1",
+                kind = "WEB_CAPTURE",
+                title = "Saved page",
+                addedAtEpochMs = 1_100L,
+                updatedAtEpochMs = 2_100L,
+            )
+            database.mediaItems().upsertAll(listOf(unknown, legacyWeb))
+            database.mediaLocations().upsertAll(
+                listOf(
+                    MediaLocationEntity(
+                        locationId = "legacy:offer:primary",
+                        mediaId = unknown.mediaId,
+                        sourceId = unknown.sourceId,
+                        uri = "https://example.org/listing",
+                    ),
+                    MediaLocationEntity(
+                        locationId = "legacy:web:primary",
+                        mediaId = legacyWeb.mediaId,
+                        sourceId = legacyWeb.sourceId,
+                        uri = "https://example.org/article",
+                    ),
+                ),
+            )
+
+            val repository = LibraryRepository(context, database)
+            assertTrue(repository.observeVisible().first().isEmpty())
+
+            val review = repository.observeUnclassified().first().associateBy { it.rawKind }
+            assertEquals(setOf("OFFER", "WEB_CAPTURE"), review.keys)
+            assertEquals("Unrecognised stored media kind: OFFER", review.getValue("OFFER").classificationReason)
+            assertEquals(
+                "Legacy web capture requires typed web-resource review.",
+                review.getValue("WEB_CAPTURE").classificationReason,
+            )
+            assertEquals("https://example.org/listing", review.getValue("OFFER").primaryUri)
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun syncsAnyAdapterPreservesUserStateAndRejectsEphemeralLocations() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()

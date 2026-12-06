@@ -26,6 +26,11 @@ interface MediaItemDao {
     @Query("SELECT * FROM media_items WHERE isHidden = 0 AND availability = 'AVAILABLE' ORDER BY title COLLATE NOCASE ASC")
     fun observeVisibleWithLocations(): Flow<List<MediaItemWithLocations>>
 
+    /** Raw rows outside supported playable kinds remain visible to the review/repair path. */
+    @Transaction
+    @Query("SELECT * FROM media_items WHERE kind NOT IN ('AUDIO', 'VIDEO', 'PODCAST_EPISODE', 'RADIO_STREAM', 'AUDIOBOOK') ORDER BY updatedAtEpochMs DESC")
+    fun observeUnclassifiedWithLocations(): Flow<List<MediaItemWithLocations>>
+
     @Query("SELECT * FROM media_items WHERE sourceId = :sourceId AND sourceItemId IN (:sourceItemIds)")
     suspend fun findBySourceItems(sourceId: String, sourceItemIds: List<String>): List<MediaItemEntity>
 

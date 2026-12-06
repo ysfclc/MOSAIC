@@ -16,7 +16,7 @@ data class MediaItemRecord(
     val uri: String,
     val mimeType: String? = null,
     val artworkUri: String? = null,
-    val kind: MediaKind = MediaKind.AUDIO,
+    val kind: MediaKind,
     val addedAtEpochSeconds: Long? = null,
 )
 
