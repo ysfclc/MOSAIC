@@ -37,12 +37,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun extractSharedText(intent: Intent?): String? {
+internal fun extractSharedText(intent: Intent?): String? {
     if (intent?.action != Intent.ACTION_SEND) return null
-    val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-    if (text.isBlank()) return null
-    val sharedUrl = text.lineSequence()
-        .flatMap { it.split(' ').asSequence() }
-        .firstOrNull { it.startsWith("https://") || it.startsWith("http://") }
-    return sharedUrl?.trimEnd('.', ',', ')', ']') ?: text
+    return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+        ?.toString()
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
 }

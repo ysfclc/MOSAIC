@@ -6,17 +6,35 @@ ROOT = Path(__file__).resolve().parents[2]
 PERSISTENCE = ROOT / "core/persistence/src/main/java/com/ysfclc/mosaic/core/persistence"
 
 
-class RoomV1ContractTests(unittest.TestCase):
+class RoomMigrationContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.database = (PERSISTENCE / "MosaicDatabase.kt").read_text(encoding="utf-8")
         cls.entities = (PERSISTENCE / "LibraryEntities.kt").read_text(encoding="utf-8")
         cls.build = (ROOT / "core/persistence/build.gradle.kts").read_text(encoding="utf-8")
+        cls.capture_entities = (PERSISTENCE / "CaptureEntities.kt").read_text(encoding="utf-8")
+        cls.capture_dao = (PERSISTENCE / "CaptureRecordDao.kt").read_text(encoding="utf-8")
 
     def test_database_version_and_schema_export_are_explicit(self):
-        self.assertIn("version = 1", self.database)
+        self.assertIn("version = 2", self.database)
+        self.assertIn("Migration(1, 2)", self.database)
+        self.assertIn(".addMigrations(MIGRATION_1_2)", self.database)
         self.assertIn("exportSchema = true", self.database)
         self.assertIn('arg("room.schemaLocation", "$projectDir/schemas")', self.build)
+        self.assertNotIn("fallbackToDestructiveMigration", self.database)
+
+    def test_capture_queue_is_a_first_class_room_entity(self):
+        self.assertIn("CaptureRecordEntity::class", self.database)
+        self.assertIn("abstract fun captures(): CaptureRecordDao", self.database)
+        self.assertIn('tableName = "capture_records"', self.capture_entities)
+        self.assertIn('Index(value = ["status", "createdAtEpochMs"])', self.capture_entities)
+        self.assertIn("findNeedsReviewByUrl", self.capture_dao)
+        self.assertIn("status = 'NEEDS_REVIEW'", self.capture_dao)
+
+    def test_v1_to_v2_migration_preserves_existing_rows_and_adds_capture_table(self):
+        self.assertIn("CREATE TABLE IF NOT EXISTS capture_records", self.database)
+        self.assertIn("index_capture_records_status_createdAtEpochMs", self.database)
+        self.assertNotIn("DROP TABLE", self.database)
         self.assertNotIn("fallbackToDestructiveMigration", self.database)
 
     def test_v1_entity_set_is_registered(self):
