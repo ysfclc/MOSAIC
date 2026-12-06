@@ -100,6 +100,30 @@ class CaptureRepositoryTest {
     }
 
     @Test
+    fun everyUrlIsSanitizedAndMultipleDestinationsRemainManualReviewOnly() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(context, MosaicDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val repository = CaptureRepository(context, database)
+            val record = repository.receiveSharedText(
+                "Read https://example.org/article and then https://private.example/download?X-Amz-Signature=secret-value.",
+                nowEpochMs = 27_000L,
+            )
+
+            assertNull(record.candidateUrl)
+            assertEquals(CaptureClassification.UNCLASSIFIED.name, record.classification)
+            assertTrue(record.rawText.orEmpty().contains("https://example.org/article"))
+            assertTrue(record.rawText.orEmpty().contains("[link omitted"))
+            assertFalse(record.rawText.orEmpty().contains("secret-value"))
+            assertTrue(record.classificationReason.contains("Multiple links"))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
     fun dismissRemovesRecordFromPendingQueueWithoutDeletingItsAuditRow() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, MosaicDatabase::class.java)
