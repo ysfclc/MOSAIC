@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   signing-candidate:
-    if: github.ref == 'refs/heads/security/signing-lineage-migration'
+    if: github.ref == 'refs/heads/main'
     name: Build and verify rotated-signing candidate (no publication)
     runs-on: ubuntu-latest
     timeout-minutes: 90
