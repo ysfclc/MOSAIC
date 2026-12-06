@@ -31,24 +31,45 @@ class CaptureRepository(
         require(sharedText.isNotBlank()) { "Shared text cannot be blank." }
         require(sharedText.length <= MAX_CAPTURE_LENGTH) { "Shared text is too large to capture." }
 
-        val extracted = URL_PATTERN.find(sharedText)?.value?.trimEnd('.', ',', ')', ']', '}', '!')
-        val sanitized = extracted?.let(::sanitizeHttpsUrl)
-        val safeUrl = (sanitized as? UrlSanitization.Safe)?.value
-        val hasUrl = extracted != null
-        val rawText = when (sanitized) {
-            is UrlSanitization.Safe -> sharedText.replace(extracted!!, safeUrl!!)
-            is UrlSanitization.Rejected -> sharedText.replace(
-                extracted!!,
-                "[link omitted: URL contains unsupported or sensitive data]",
-            )
-            null -> sharedText
+        val matches = URL_PATTERN.findAll(sharedText).toList()
+        val sanitizedUrls = matches.map { match ->
+            match.value.trimEnd('.', ',', ')', ']', '}', '!')
+                .let { raw -> raw to sanitizeHttpsUrl(raw) }
+        }
+        val safeUrls = sanitizedUrls.mapNotNull { (_, result) ->
+            (result as? UrlSanitization.Safe)?.value
+        }
+        val hasUrl = matches.isNotEmpty()
+
+        // Sanitize every detected URL before persisting the original share context.
+        // A single unsafe URL must not leak through merely because another URL was first.
+        val rawText = buildString {
+            var cursor = 0
+            matches.forEachIndexed { index, match ->
+                val rawMatch = match.value
+                val rawUrl = sanitizedUrls[index].first
+                val punctuation = rawMatch.substring(rawUrl.length)
+                append(sharedText.substring(cursor, match.range.first))
+                when (val result = sanitizedUrls[index].second) {
+                    is UrlSanitization.Safe -> append(result.value)
+                    is UrlSanitization.Rejected -> append(OMITTED_LINK)
+                }
+                append(punctuation)
+                cursor = match.range.last + 1
+            }
+            append(sharedText.substring(cursor))
         }.take(MAX_CAPTURE_LENGTH)
 
+        // The current review model has one actionable destination. Multiple links remain
+        // intact as sanitized context, but require manual review rather than choosing one.
+        val safeUrl = safeUrls.singleOrNull()?.takeIf { sanitizedUrls.size == 1 && sanitizedUrls.single().second is UrlSanitization.Safe }
+        val rejectedAny = sanitizedUrls.any { it.second is UrlSanitization.Rejected }
         val classification = if (safeUrl != null) CaptureClassification.WEB_RESOURCE else CaptureClassification.UNCLASSIFIED
-        val reason = when (sanitized) {
-            is UrlSanitization.Safe -> "HTTPS link detected. Confirm the destination before saving it."
-            is UrlSanitization.Rejected -> "A link was detected but was not persisted because it contains an unsupported scheme, credentials, or sensitive parameters. Review the shared text."
-            null -> "No supported media destination was detected. Review the text and choose what to do next."
+        val reason = when {
+            sanitizedUrls.size > 1 -> "Multiple links were shared. Review the preserved context and choose a destination manually."
+            rejectedAny -> "A link was detected but was not persisted because it contains an unsupported scheme, credentials, or sensitive parameters. Review the shared text."
+            safeUrl != null -> "HTTPS link detected. Confirm the destination before saving it."
+            else -> "No supported media destination was detected. Review the text and choose what to do next."
         }
 
         return database.withTransaction {
@@ -145,6 +166,7 @@ class CaptureRepository(
 
     private companion object {
         const val MAX_CAPTURE_LENGTH = 16_384
+        const val OMITTED_LINK = "[link omitted: URL contains unsupported or sensitive data]"
         val URL_PATTERN = Regex("https?://[^\\s<>\\\"']+", RegexOption.IGNORE_CASE)
     }
 }
