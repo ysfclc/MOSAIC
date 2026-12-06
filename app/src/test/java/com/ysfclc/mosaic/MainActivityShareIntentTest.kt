@@ -9,17 +9,17 @@ class MainActivityShareIntentTest {
     @Test
     fun preservesFullSharedContextInsteadOfReducingItToFirstUrl() {
         val shared = "  Watch this first: https://example.org/a\nThen compare https://example.org/b  "
-        val intent = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, shared)
 
         assertEquals(
             "Watch this first: https://example.org/a\nThen compare https://example.org/b",
-            extractSharedText(intent),
+            extractSharedText(Intent.ACTION_SEND, shared),
         )
     }
 
     @Test
     fun ignoresNonSendIntentsAndBlankSharedText() {
-        assertNull(extractSharedText(Intent(Intent.ACTION_VIEW)))
-        assertNull(extractSharedText(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "  ")))
+        assertNull(extractSharedText(Intent.ACTION_VIEW, "https://example.org"))
+        assertNull(extractSharedText(Intent.ACTION_SEND, "  "))
+        assertNull(extractSharedText(null, "https://example.org"))
     }
 }
