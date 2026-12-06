@@ -143,3 +143,14 @@ This decision is withdrawn in full. It incorrectly described copy/paste and cont
 - **Privacy and ownership:** store metadata and safe references only. Do not copy, move or rename original media; do not persist signed URLs, user-info, request headers or ephemeral tokens. No mandatory account or backend.
 - **Migration:** export Room schemas; every version change requires an explicit tested migration. Destructive fallback is prohibited. Existing SharedPreferences history/queue/sleep timer data is imported transactionally and idempotently; legacy preferences are retained until commit and read-back verification succeed.
 - **Scope:** the model and module plan are specified in `docs/LIBRARY_DATA_MODEL.md`. Implementation is incremental; this ADR does not claim Room tables or migrations already exist.
+
+
+## ADR-018 — MOSAIC Intelligence is a local-first, provenance-aware processing layer (LOCKED DESIGN)
+
+- **Date:** 2026-12-06
+- **Decision:** plan Intelligence as a provider-neutral processing layer over canonical Library media references. It is not a chatbot-first surface and does not own source access, playback or canonical media identity.
+- **Data:** generated transcripts, translations, chapters, summaries and embeddings are typed, separately stored artifacts linked to source media identity, source provenance, time ranges, operation and engine/model version. Original media is immutable. Every claim derived from media must link to timestamped or text-span evidence where applicable.
+- **Execution:** a job orchestrator owns lifecycle, retries, cancellation and progress. Engines declare supported operations, formats, languages, permissions, network behavior and resource requirements. UI must never execute inference directly.
+- **Privacy:** on-device processing is preferred; no model, cloud account or remote inference is mandatory. Remote processing requires explicit per-action disclosure and consent. No silent upload or automatic publishing.
+- **Sequence:** first stabilize and verify the current product; then add processing-job/artifact persistence and a cancellable engine registry; then timestamped transcription; then translation/chapters/summaries; then exact/semantic retrieval; then rule-based collections and user-approved automation.
+- **Release gates:** Room migration/reopen tests, provenance/integrity validation, idempotent retry, process-death recovery, no-model/no-network baseline, target-device performance and clear failure recovery. Full design and acceptance detail: `docs/INTELLIGENCE_ARCHITECTURE.md`.
