@@ -316,7 +316,7 @@ class ProjectContractTests(unittest.TestCase):
     def test_signing_migration_candidate_is_manual_and_not_published(self):
         workflow = (ROOT / ".github/workflows/signing-migration.yml").read_text(encoding="utf-8")
         self.assertIn("workflow_dispatch:", workflow)
-        self.assertIn("refs/heads/security/signing-lineage-migration", workflow)
+        self.assertIn("refs/heads/main", workflow)
         self.assertNotIn("push:", workflow)
         for secret in (
             "MOSAIC_RELEASE_KEYSTORE_BASE64",
