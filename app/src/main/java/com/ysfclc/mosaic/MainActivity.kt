@@ -37,9 +37,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-internal fun extractSharedText(intent: Intent?): String? {
-    if (intent?.action != Intent.ACTION_SEND) return null
-    return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+internal fun extractSharedText(intent: Intent?): String? =
+    extractSharedText(intent?.action, intent?.getCharSequenceExtra(Intent.EXTRA_TEXT))
+
+/** Pure share-intent policy, kept separate so it can be tested without Android framework stubs. */
+internal fun extractSharedText(action: String?, sharedText: CharSequence?): String? {
+    if (action != Intent.ACTION_SEND) return null
+    return sharedText
         ?.toString()
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
