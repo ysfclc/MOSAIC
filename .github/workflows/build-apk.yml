@@ -785,39 +785,64 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --stacktrace :core:persistence:testDebugUnitTest \
-            :core:media:testDebugUnitTest :app:testDebugUnitTest :app:lintDebug
+          ./gradlew --no-daemon --stacktrace :core:persistence:clean \
+            :core:persistence:testDebugUnitTest :core:media:testDebugUnitTest \
+            :app:testDebugUnitTest :app:lintDebug
 
-      - name: Verify checked-in Room v1 schema (read-only)
+      - name: Verify checked-in Room v1 and v2 schemas (read-only)
         shell: bash
         run: |
           set -euo pipefail
-          SCHEMA="core/persistence/schemas/com.ysfclc.mosaic.core.persistence.MosaicDatabase/1.json"
-          test -s "$SCHEMA"
-          git ls-files --error-unmatch "$SCHEMA" >/dev/null
-          python3 - "$SCHEMA" <<'PY_SCHEMA'
+          SCHEMA_DIR="core/persistence/schemas/com.ysfclc.mosaic.core.persistence.MosaicDatabase"
+          SCHEMA_V1="$SCHEMA_DIR/1.json"
+          SCHEMA_V2="$SCHEMA_DIR/2.json"
+          for schema in "$SCHEMA_V1" "$SCHEMA_V2"; do
+            test -s "$schema"
+            git ls-files --error-unmatch "$schema" >/dev/null
+          done
+          python3 - "$SCHEMA_V1" "$SCHEMA_V2" <<'PY_SCHEMA'
           import json
+          import subprocess
           import sys
           from pathlib import Path
 
-          schema = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          database = schema.get("database", {})
-          expected_tables = {
+          v1 = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          v2 = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+          v1_tables = {
               "media_items", "media_locations", "media_collections",
               "media_collection_items", "playback_history",
               "playback_queue_state", "playback_queue_entries",
               "playback_timer_state", "migration_markers",
           }
-          actual_tables = {entity["tableName"] for entity in database.get("entities", [])}
-          if schema.get("formatVersion") != 1 or database.get("version") != 1:
-              raise SystemExit("Generated Room schema format/database version is not v1.")
-          if database.get("identityHash") != "e699d4c9bfc9c75101010c245f07c951":
-              raise SystemExit("Room v1 identity hash changed without an approved schema-version increment.")
-          if actual_tables != expected_tables:
-              raise SystemExit(f"Unexpected Room v1 entity set: {sorted(actual_tables)}")
-          if not __import__("subprocess").run(["git", "diff", "--quiet", "--", sys.argv[1]]).returncode == 0:
-              raise SystemExit("Generated Room v1 schema differs from the tracked schema; add an explicit migration/version increment.")
-          print(f"Validated unchanged tracked Room v1 schema: {len(actual_tables)} tables")
+          v2_tables = v1_tables | {"capture_records"}
+
+          def validate(schema, version, identity_hash, expected_tables):
+              database = schema.get("database", {})
+              actual_tables = {entity["tableName"] for entity in database.get("entities", [])}
+              if schema.get("formatVersion") != 1 or database.get("version") != version:
+                  raise SystemExit(f"Room schema {version} has an unexpected format/database version.")
+              if database.get("identityHash") != identity_hash:
+                  raise SystemExit(f"Room schema {version} identity hash changed without an approved migration.")
+              if actual_tables != expected_tables:
+                  raise SystemExit(f"Unexpected Room schema {version} entity set: {sorted(actual_tables)}")
+              if subprocess.run(["git", "diff", "--quiet", "--", sys.argv[version]], check=False).returncode != 0:
+                  raise SystemExit(f"Generated Room schema {version} differs from its checked-in contract.")
+
+          validate(v1, 1, "e699d4c9bfc9c75101010c245f07c951", v1_tables)
+          validate(v2, 2, "0bc91308f221ea1931cb10056ec56cb7", v2_tables)
+          capture = next(entity for entity in v2["database"]["entities"] if entity["tableName"] == "capture_records")
+          capture_fields = {field["fieldPath"] for field in capture["fields"]}
+          required_fields = {
+              "captureId", "inputKind", "rawText", "candidateUrl", "mimeType",
+              "displayName", "status", "classification", "confidence",
+              "classificationReason", "sourcePackage", "createdAtEpochMs", "updatedAtEpochMs",
+          }
+          if capture_fields != required_fields:
+              raise SystemExit(f"Unexpected Capture schema fields: {sorted(capture_fields)}")
+          capture_indexes = {index["name"] for index in capture["indices"]}
+          if capture_indexes != {"index_capture_records_status_createdAtEpochMs", "index_capture_records_inputKind"}:
+              raise SystemExit(f"Unexpected Capture schema indexes: {sorted(capture_indexes)}")
+          print(f"Validated checked-in Room schemas: v1 ({len(v1_tables)} tables), v2 ({len(v2_tables)} tables)")
           PY_SCHEMA
 
       - name: Preserve direct-build reports
