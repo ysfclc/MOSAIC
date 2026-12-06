@@ -6,6 +6,20 @@
 - Lint remains at 35 warnings and 1 hint, matching the main baseline. Report artifact [15825679823](https://github.com/ysfclc/MOSAIC/actions/runs/47306744115/artifacts/15825679823), SHA-256 `a601083cc0088f20393688088d434f0a8b81e8f48b9b8017d948bf310d5e8b71`.
 - No APK was assembled or published. SEC-004 remains IN PROGRESS pending a full resolved transitive dependency/SBOM audit.
 
+## 2026-11-29 — Persist user-selected external-session focus
+
+- Added a local per-app preference so a user can Follow one currently exposed Android MediaSession in MOSAIC Player; Unpin returns to automatic focus selection.
+- Selection changes only which source-owned session MOSAIC surfaces in Player/mini-player. It does not launch, play, pause, skip, seek or transfer media; the source app retains playback ownership and its own background policy.
+- Added deterministic selection-policy tests for preferred paused sessions, stale preferences, automatic playing-session fallback, paused-session fallback, blank preferences and empty session lists. A shared focus rule also prevents a paused, unpinned external session from masking a paused MOSAIC-native item; regression tests cover paused/pinned/playing combinations and missing focus.
+- Recorded long-form source-content extraction as a separate TODO: the origin is source-side truncation before copy handoff, not clipboard/display truncation; no extraction implementation is claimed.
+- Validation-only GitHub Actions run [#405](https://github.com/ysfclc/MOSAIC/actions/runs/46258875535) passed on commit `b1f9b9f2`: source verifier, 37 Python contract tests, Android unit-test tasks, `:app:lintDebug`, and read-only Room v1 schema verification (9 tables). `BUILD SUCCESSFUL` in 1m 33s.
+- Reports artifact: [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/46258875535/artifacts/15309307697), SHA-256 `33e5e680fb73e2e1640580f2891e3f373c580048c3e57d09bda4c416addd0720`, expires 2026-12-06.
+- APK assembly/signing/publication remained intentionally skipped. The public development keystore migration issue #1 remains open; no APK was issued.
+- The documentation follow-up at current PR head `b80bf865` also passed validation-only GitHub Actions run [#406](https://github.com/ysfclc/MOSAIC/actions/runs/46259159839): source verifier, 37 Python tests, Android unit-test tasks, lint and unchanged Room v1 schema (9 tables). `BUILD SUCCESSFUL` in 56s.
+- Current-head reports artifact for documentation commit: [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/46259159839/artifacts/15309512502), SHA-256 `7d67bd69b4d8c5391b4fb67fda431c9f97d179241c74094a977a83eb1d32f6a4`, expires 2026-12-06.
+- The paused-session/native-player regression fix at commit `5243c30e` passed validation-only run [#408](https://github.com/ysfclc/MOSAIC/actions/runs/46259485058): source verifier, 37 Python tests, Android unit-test tasks, lint and unchanged Room v1 schema (9 tables). `BUILD SUCCESSFUL` in 1m 39s.
+- Current code/test reports artifact: [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/46259485058/artifacts/15309093198), SHA-256 `c126d080124fdf186bbf69b65bd34ff98d9bfc5e676687abb1b9c9dad517b758`, expires 2026-12-06.
+
 ## 2026-11-26 — Main validation-only CI #369
 
 - Main head tree validated by GitHub Actions run [#369](https://github.com/ysfclc/MOSAIC/actions/runs/45859434855); source verification, Python contract tests, 67 Android unit tests across 16 suites (0 failures, 0 errors, 0 skipped), lint and read-only Room v1 schema verification (9 tables) passed.
