@@ -1,6 +1,6 @@
 # Unified Library data model
 
-Status: **design approved for implementation; Room schema not yet created.**
+Status: **implemented incrementally; Room schema v1 and v2 are checked in.**
 
 This model implements the personal media memory described in `MOSAIC_PRODUCT_VISION.md`. It is source-neutral: it must not hard-code YouTube, Spotify, podcasts, local files or any other individual use case into the canonical Library.
 
@@ -65,6 +65,10 @@ Persist the MOSAIC-owned queue independently of the library view.
 - Entry: composite PK `(queueId, position)`, nullable `mediaId`, safe URI/title/creator/MIME snapshot, `sourceId`.
 
 Queue entries retain enough safe metadata to show the queue if a Library row is missing. Never store credentials or signed URLs.
+
+### `capture_records` (Room v2)
+
+Durable Capture inbox records for shared text/URLs. Fields: `captureId`, `inputKind`, sanitized `rawText`, optional safe `candidateUrl`, MIME/display metadata, review `status`, classification/confidence/reason, source package and timestamps. Indexed by review status/creation time and input kind. Capture v1→v2 migration creates this table and indexes without dropping or rewriting existing Library/playback rows.
 
 ### `playback_timer_state`
 
