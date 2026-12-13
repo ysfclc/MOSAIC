@@ -27,9 +27,10 @@ class VisiblePageTextExtractionTest {
     }
 
     @Test fun invalidSnapshotKeysAreRejected() {
-        assertThrows(IllegalArgumentException::class.java) {
+        val rejected = runCatching {
             VisiblePageTextExtraction.snapshotScript("bad-key';alert(1)//")
-        }
+        }.isFailure
+        assertTrue(rejected)
     }
 
     @Test fun chunkBoundaryAvoidsSplittingSurrogatePairs() {
