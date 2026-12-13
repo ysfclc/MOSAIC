@@ -6,21 +6,30 @@ import org.json.JSONTokener
 /** Reads only text exposed by the current document's rendered DOM. */
 internal object VisiblePageTextExtraction {
     const val CHUNK_SIZE = 8_000
+    private val keyPattern = Regex("[A-Za-z0-9_]+")
 
-    fun snapshotScript(): String = """
-        (function() {
-            var text = document.body ? document.body.innerText : '';
-            Object.defineProperty(window, '__mosaicVisibleTextSnapshot', { configurable: false, writable: false, value: Object.freeze({ url: location.href, title: document.title || '', text: text }) });
-            return JSON.stringify({ url: location.href, title: window.__mosaicVisibleTextSnapshot.title, length: text.length });
-        })()
-    """.trimIndent()
+    fun snapshotScript(snapshotKey: String): String {
+        require(keyPattern.matches(snapshotKey))
+        return """
+            (function() {
+                var text = document.body ? document.body.innerText : '';
+                Object.defineProperty(window, '$snapshotKey', {
+                    configurable: false,
+                    writable: false,
+                    value: Object.freeze({ url: location.href, title: document.title || '', text: text })
+                });
+                return JSON.stringify({ url: location.href, title: document.title || '', length: text.length });
+            })()
+        """.trimIndent()
+    }
 
-    fun chunkScript(start: Int): String {
+    fun chunkScript(start: Int, snapshotKey: String): String {
         require(start >= 0)
+        require(keyPattern.matches(snapshotKey))
         val endLimit = start + CHUNK_SIZE
         return """
             (function() {
-                var snapshot = window.__mosaicVisibleTextSnapshot;
+                var snapshot = window['$snapshotKey'];
                 if (!snapshot || snapshot.url !== location.href) return null;
                 var next = Math.min($endLimit, snapshot.text.length);
                 if (next < snapshot.text.length && next > $start) {
