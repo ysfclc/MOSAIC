@@ -10,7 +10,7 @@ internal object VisiblePageTextExtraction {
     fun snapshotScript(): String = """
         (function() {
             var text = document.body ? document.body.innerText : '';
-            window.__mosaicVisibleTextSnapshot = { url: location.href, title: document.title || '', text: text };
+            Object.defineProperty(window, '__mosaicVisibleTextSnapshot', { configurable: false, writable: false, value: Object.freeze({ url: location.href, title: document.title || '', text: text }) });
             return JSON.stringify({ url: location.href, title: window.__mosaicVisibleTextSnapshot.title, length: text.length });
         })()
     """.trimIndent()
