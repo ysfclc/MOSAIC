@@ -9,6 +9,8 @@ class VisiblePageTextExtractionTest {
         assertTrue(script.contains("document.body.innerText"))
         assertTrue(script.contains("location.href"))
         assertTrue(script.contains("window.__mosaicVisibleTextSnapshot"))
+        assertTrue(script.contains("Object.freeze"))
+        assertTrue(script.contains("configurable: false, writable: false"))
         assertTrue(script.contains("text.length"))
     }
 
