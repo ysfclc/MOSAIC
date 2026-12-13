@@ -185,7 +185,7 @@ fun BrowserScreen(
                 extractionMessage = "The page did not expose a readable text snapshot."
                 return@evaluateJavascript
             }
-            val collected = StringBuilder(length)
+            val collected = StringBuilder()
             fun finish(partial: Boolean) {
                 extractedPageText = collected.toString()
                 extractedPageTitle = title.ifBlank { sourceUrl }
