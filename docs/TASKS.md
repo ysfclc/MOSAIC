@@ -93,7 +93,7 @@ The complete north star is [docs/MOSAIC_PRODUCT_VISION.md](MOSAIC_PRODUCT_VISION
 | P5-003 | Language detection / translation workflow | TODO |
 | P5-004 | Chapters, summaries and evidence-backed highlights | TODO |
 | P5-005 | Semantic search and processing job queue | TODO |
-| P5-006 | Long-form source content extraction and completeness tracking (not clipboard-dependent) | TODO | Origin: source-side truncation of long conversations/pages before a Copy handoff. Investigate supported source/DOM/document extraction routes; preserve source order and all exposed text, remove overlaps only with evidence, avoid arbitrary content caps, and report complete vs partial results. This is not a VaultOS clipboard/display defect or a MOSAIC copy/paste feature; never claim access to hidden app content. |
+| P5-006 | Long-form source content extraction and completeness tracking (not clipboard-dependent) | IN PROGRESS | Browser now snapshots `document.body.innerText` from the currently loaded WebView document, records URL/title/UTF-16 length, reads the snapshot in ordered 8,000-code-unit transport chunks, invalidates chunks if navigation changes the document, preserves text order and surrogate pairs, and lets the user save the captured text through Android's document picker. The UI distinguishes a complete read of the DOM snapshot from a partial read and explicitly warns that virtualized, collapsed, lazy-loaded or app-hidden source content may be absent. This addresses source-side truncation before copy handoff; it is not clipboard/display behavior and does not access hidden app data. Automated helper tests and source-contract checks added; real provider/long-conversation acceptance remains pending. |
 
 ## Phase 6 — Automation / backup / ecosystem
 
