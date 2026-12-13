@@ -175,7 +175,8 @@ fun BrowserScreen(
         extractedPageText = null
         extractedPageTitle = null
         extractionMessage = "Reading text exposed in the current page DOM…"
-        webView.evaluateJavascript(VisiblePageTextExtraction.snapshotScript()) { rawSnapshot ->
+        val snapshotKey = "__mosaicVisibleTextSnapshot_" + java.util.UUID.randomUUID().toString().replace("-", "")
+        webView.evaluateJavascript(VisiblePageTextExtraction.snapshotScript(snapshotKey)) { rawSnapshot ->
             val snapshot = VisiblePageTextExtraction.decodeJavascriptObject(rawSnapshot)
             val sourceUrl = snapshot?.optString("url").orEmpty()
             val title = snapshot?.optString("title").orEmpty()
@@ -201,7 +202,7 @@ fun BrowserScreen(
                 if (offset >= length) {
                     finish(false)
                 } else {
-                    webView.evaluateJavascript(VisiblePageTextExtraction.chunkScript(offset)) { rawChunk ->
+                    webView.evaluateJavascript(VisiblePageTextExtraction.chunkScript(offset, snapshotKey)) { rawChunk ->
                         val chunk = VisiblePageTextExtraction.decodeJavascriptObject(rawChunk)
                         val returnedUrl = chunk?.optString("url").orEmpty()
                         val returnedStart = chunk?.optInt("start", -1) ?: -1
