@@ -37,12 +37,20 @@ class VisiblePageTextExtractionTest {
         assertTrue(VisiblePageTextExtraction.chunkScript(0, key).contains("code >= 0xD800 && code <= 0xDBFF"))
     }
 
-    @Test fun javascriptPayloadDecodesAndNullIsRejected() {
-        val raw = "\"{\\\"url\\\":\\\"https://example.test\\\",\\\"length\\\":4}\""
-        val decoded = VisiblePageTextExtraction.decodeJavascriptObject(raw)
-        assertNotNull(decoded)
-        assertEquals("https://example.test", decoded?.optString("url"))
-        assertEquals(4, decoded?.optInt("length"))
+    @Test fun javascriptPayloadDecodesEncodedStringAndDirectObject() {
+        val encodedString = "\"{\\\"url\\\":\\\"https://example.test\\\",\\\"length\\\":4}\""
+        val fromEncodedString = VisiblePageTextExtraction.decodeJavascriptObject(encodedString)
+        assertNotNull(fromEncodedString)
+        assertEquals("https://example.test", fromEncodedString?.optString("url"))
+        assertEquals(4, fromEncodedString?.optInt("length"))
+
+        val directObject = """{"url":"https://direct.example","length":7}"""
+        val fromDirectObject = VisiblePageTextExtraction.decodeJavascriptObject(directObject)
+        assertNotNull(fromDirectObject)
+        assertEquals("https://direct.example", fromDirectObject?.optString("url"))
+        assertEquals(7, fromDirectObject?.optInt("length"))
+
         assertNull(VisiblePageTextExtraction.decodeJavascriptObject("null"))
+        assertNull(VisiblePageTextExtraction.decodeJavascriptObject("true"))
     }
 }
