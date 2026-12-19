@@ -41,11 +41,19 @@ internal object VisiblePageTextExtraction {
         """.trimIndent()
     }
 
+    /**
+     * WebView evaluateJavascript normally returns a JSON-encoded string because the
+     * JavaScript helpers return JSON.stringify(...). Accept a JSONObject as well:
+     * it makes this boundary tolerant of callers that return an object directly.
+     */
     fun decodeJavascriptObject(raw: String?): JSONObject? {
         if (raw.isNullOrBlank() || raw == "null") return null
         return runCatching {
-            val encoded = JSONTokener(raw).nextValue() as? String ?: return null
-            JSONObject(encoded)
+            when (val value = JSONTokener(raw).nextValue()) {
+                is JSONObject -> value
+                is String -> JSONObject(value)
+                else -> null
+            }
         }.getOrNull()
     }
 }
