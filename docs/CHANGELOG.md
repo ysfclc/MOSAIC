@@ -1,3 +1,18 @@
+## 2026-12-19 — Harden DOM extraction callback decoding
+
+- Exact-head validation run [#493](https://github.com/ysfclc/MOSAIC/actions/runs/49106209000) compiled the extraction implementation but found a failing callback-decoding assertion. The decoder now accepts both the normal JSON-encoded string returned by WebView and a direct JSON object, and rejects null/primitive payloads.
+- Added regression coverage for both supported object shapes and null/primitive rejection.
+- The same run also reported six existing Robolectric test-class setup failures at `MavenArtifactFetcher.java:129`, caused by dependency-fetch I/O. These are separate from the extraction assertion and require an exact-head rerun with successful dependency resolution.
+- No APK build or publication. Provider and Redmi device acceptance remain pending.
+
+## 2026-12-13 — Add DOM-visible long-form source extraction
+
+- Added a Browser action that snapshots the current WebView document's exposed `document.body.innerText`, preserving the source URL/title and reading the snapshot in ordered 8,000-code-unit chunks rather than relying on clipboard handoff.
+- Chunk responses are tied to the original document URL; navigation or a changed document stops the read and labels the result partial. Chunk boundaries avoid splitting UTF-16 surrogate pairs.
+- Users can save the captured text through Android's document picker. The UI distinguishes complete transport of the captured DOM snapshot from source completeness and warns about virtualized, collapsed, lazy-loaded or app-hidden content.
+- Added JVM tests for snapshot/chunk contracts, navigation invalidation, surrogate boundaries and JavaScript payload decoding, plus a Python source-contract regression.
+- This is not a clipboard feature and does not access hidden app APIs or private source data. Provider-specific validation, very long real pages and physical-device behavior remain pending. No schema, signing or release workflow changes; no APK built or published.
+
 ## 2026-12-04 — Kotlin build-toolchain security remediation verified
 
 - Identified CVE-2026-53914 / GHSA-r937-wjx7-w2jp affecting Kotlin Gradle tooling versions below 2.4.20-Beta1; the repository was pinned to 2.2.10.

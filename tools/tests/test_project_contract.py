@@ -341,5 +341,23 @@ class ProjectContractTests(unittest.TestCase):
         self.assertIn(":app:assembleRelease", workflow)
         self.assertIn('"$APKSIGNER" sign', workflow)
 
+    def test_browser_extracts_dom_visible_text_in_order_without_clipboard_dependency(self):
+        browser = (ROOT / "app/src/main/java/com/ysfclc/mosaic/ui/browser/BrowserScreen.kt").read_text(encoding="utf-8")
+        extractor = (ROOT / "app/src/main/java/com/ysfclc/mosaic/ui/browser/VisiblePageTextExtraction.kt").read_text(encoding="utf-8")
+        tests = (ROOT / "app/src/test/java/com/ysfclc/mosaic/ui/browser/VisiblePageTextExtractionTest.kt").read_text(encoding="utf-8")
+        self.assertIn("document.body.innerText", extractor)
+        self.assertIn("snapshot.url !== location.href", extractor)
+        self.assertIn("Object.defineProperty", extractor)
+        self.assertIn("Object.freeze", extractor)
+        self.assertIn("UUID.randomUUID()", browser)
+        self.assertIn("CHUNK_SIZE = 8_000", extractor)
+        self.assertIn("readChunk(next)", browser)
+        self.assertIn("finish(true)", browser)
+        self.assertIn("CreateDocument(\"text/plain\")", browser)
+        self.assertIn("Virtualized, collapsed, lazy-loaded or app-hidden source content may still be absent.", browser)
+        self.assertIn("VisiblePageTextExtractionTest", tests)
+        self.assertNotIn("ClipboardManager", extractor)
+        self.assertNotIn("addJavascriptInterface", browser)
+
 if __name__ == "__main__":
     unittest.main()

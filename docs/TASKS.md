@@ -93,7 +93,7 @@ The complete north star is [docs/MOSAIC_PRODUCT_VISION.md](MOSAIC_PRODUCT_VISION
 | P5-003 | Language detection / translation workflow | TODO |
 | P5-004 | Chapters, summaries and evidence-backed highlights | TODO |
 | P5-005 | Semantic search and processing job queue | TODO |
-| P5-006 | Long-form source content extraction and completeness tracking (not clipboard-dependent) | TODO | Origin: source-side truncation of long conversations/pages before a Copy handoff. Investigate supported source/DOM/document extraction routes; preserve source order and all exposed text, remove overlaps only with evidence, avoid arbitrary content caps, and report complete vs partial results. This is not a VaultOS clipboard/display defect or a MOSAIC copy/paste feature; never claim access to hidden app content. |
+| P5-006 | Long-form source content extraction and completeness tracking (not clipboard-dependent) | IN PROGRESS | Browser snapshots `document.body.innerText` from the loaded WebView document, records URL/title/UTF-16 length, reads ordered 8,000-code-unit chunks, invalidates chunks if navigation changes the document, preserves surrogate pairs and saves through the document picker. CI run #493 exposed one extraction payload-decoder regression; the decoder now accepts both JSON-encoded strings and direct JSON objects, with tests for both shapes and primitive/null rejection. Six unrelated Robolectric class setup failures in the same run were caused by `MavenArtifactFetcher` network I/O; exact-head rerun is required to distinguish transient dependency-fetch failure from source regressions. Real provider/long-conversation acceptance remains pending. |
 
 ## Phase 6 — Automation / backup / ecosystem
 

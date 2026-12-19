@@ -10,6 +10,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,6 +75,20 @@ fun BrowserScreen(
     var detectedMediaTitle by remember { mutableStateOf<String?>(null) }
     var detectedMediaType by remember { mutableStateOf<String?>(null) }
     var mediaDetectionMessage by remember { mutableStateOf<String?>(null) }
+    var extractedPageText by remember { mutableStateOf<String?>(null) }
+    var extractedPageTitle by remember { mutableStateOf<String?>(null) }
+    var extractionMessage by remember { mutableStateOf<String?>(null) }
+    var isExtractingPageText by remember { mutableStateOf(false) }
+    val exportExtractedText = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val content = extractedPageText
+        if (uri != null && content != null) {
+            val result = runCatching {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(content) }
+                    ?: error("Could not open the selected destination")
+            }
+            extractionMessage = if (result.isSuccess) "Saved extracted page text." else "Could not save extracted page text: " + (result.exceptionOrNull()?.message ?: "storage error")
+        }
+    }
 
     val shieldRef = remember { AtomicBoolean(true) }
     val topHostRef = remember { AtomicReference("") }
@@ -153,6 +169,57 @@ fun BrowserScreen(
         }
     }
 
+    fun extractVisiblePageText() {
+        if (isExtractingPageText) return
+        isExtractingPageText = true
+        extractedPageText = null
+        extractedPageTitle = null
+        extractionMessage = "Reading text exposed in the current page DOM…"
+        val snapshotKey = "__mosaicVisibleTextSnapshot_" + java.util.UUID.randomUUID().toString().replace("-", "")
+        webView.evaluateJavascript(VisiblePageTextExtraction.snapshotScript(snapshotKey)) { rawSnapshot ->
+            val snapshot = VisiblePageTextExtraction.decodeJavascriptObject(rawSnapshot)
+            val sourceUrl = snapshot?.optString("url").orEmpty()
+            val title = snapshot?.optString("title").orEmpty()
+            val length = snapshot?.optInt("length", -1) ?: -1
+            if (sourceUrl.isBlank() || length < 0) {
+                isExtractingPageText = false
+                extractionMessage = "The page did not expose a readable text snapshot."
+                return@evaluateJavascript
+            }
+            val collected = StringBuilder()
+            fun finish(partial: Boolean) {
+                extractedPageText = collected.toString()
+                extractedPageTitle = title.ifBlank { sourceUrl }
+                isExtractingPageText = false
+                extractionMessage = if (partial) {
+                    "Partial snapshot: " + collected.length + " of " + length + " characters were read before the page changed or stopped exposing the snapshot. The captured portion can still be saved."
+                } else {
+                    "Captured all " + length + " characters exposed by this page's DOM at extraction start. Virtualized, collapsed, lazy-loaded or app-hidden source content may still be absent."
+                }
+            }
+            lateinit var readChunk: (Int) -> Unit
+            readChunk = { offset ->
+                if (offset >= length) {
+                    finish(false)
+                } else {
+                    webView.evaluateJavascript(VisiblePageTextExtraction.chunkScript(offset, snapshotKey)) { rawChunk ->
+                        val chunk = VisiblePageTextExtraction.decodeJavascriptObject(rawChunk)
+                        val returnedUrl = chunk?.optString("url").orEmpty()
+                        val returnedStart = chunk?.optInt("start", -1) ?: -1
+                        val next = chunk?.optInt("next", -1) ?: -1
+                        val value = chunk?.optString("text")
+                        if (returnedUrl != sourceUrl || returnedStart != offset || next <= offset || value == null || value.length != next - offset) {
+                            finish(true)
+                        } else {
+                            collected.append(value)
+                            readChunk(next)
+                        }
+                    }
+                }
+            }
+            if (length == 0) finish(false) else readChunk(0)
+        }
+    }
     fun detectPageMedia() {
         mediaDetectionMessage = null
         webView.evaluateJavascript(
@@ -260,6 +327,9 @@ fun BrowserScreen(
             TextButton(onClick = { navigate("https://open.spotify.com") }) { Text("Spotify") }
             TextButton(onClick = { navigate("https://www.google.com") }) { Text("Search") }
             TextButton(onClick = { detectPageMedia() }, enabled = address.isNotBlank()) { Text("Detect media") }
+            TextButton(onClick = { extractVisiblePageText() }, enabled = address.isNotBlank() && !isExtractingPageText) {
+                Text(if (isExtractingPageText) "Extracting…" else "Extract page text")
+            }
         }
 
         if (detectedMediaUrl != null) {
@@ -286,6 +356,22 @@ fun BrowserScreen(
             Text(mediaDetectionMessage.orEmpty(), color = MosaicPalette.TextMuted, fontSize = 8.sp, lineHeight = 12.sp)
         }
 
+        if (extractionMessage != null) {
+            Surface(color = Color(0x77202E48), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("SOURCE TEXT EXTRACTION", color = MosaicPalette.Cyan, fontSize = 8.sp, letterSpacing = 1.sp)
+                    Text(extractionMessage.orEmpty(), color = MosaicPalette.TextMuted, fontSize = 9.sp, lineHeight = 13.sp)
+                    if (extractedPageText != null) {
+                        Text((extractedPageText?.length ?: 0).toString() + " characters · " + extractedPageTitle.orEmpty(), color = MosaicPalette.TextPrimary, fontSize = 9.sp, maxLines = 2)
+                        Button(onClick = {
+                            val safeName = (extractedPageTitle ?: "mosaic-page-text")
+                                .replace(Regex("[^A-Za-z0-9._-]+"), "-").trim('-').take(64).ifBlank { "mosaic-page-text" }
+                            exportExtractedText.launch(safeName + ".txt")
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Save extracted text…") }
+                    }
+                }
+            }
+        }
         if (progress in 1..99) {
             LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
         } else {
