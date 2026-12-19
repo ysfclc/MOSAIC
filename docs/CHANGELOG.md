@@ -1,3 +1,10 @@
+## 2026-12-19 — Harden DOM extraction callback decoding
+
+- Exact-head validation run [#493](https://github.com/ysfclc/MOSAIC/actions/runs/49106209000) compiled the extraction implementation but found a failing callback-decoding assertion. The decoder now accepts both the normal JSON-encoded string returned by WebView and a direct JSON object, and rejects null/primitive payloads.
+- Added regression coverage for both supported object shapes and null/primitive rejection.
+- The same run also reported six existing Robolectric test-class setup failures at `MavenArtifactFetcher.java:129`, caused by dependency-fetch I/O. These are separate from the extraction assertion and require an exact-head rerun with successful dependency resolution.
+- No APK build or publication. Provider and Redmi device acceptance remain pending.
+
 ## 2026-12-13 — Add DOM-visible long-form source extraction
 
 - Added a Browser action that snapshots the current WebView document's exposed `document.body.innerText`, preserving the source URL/title and reading the snapshot in ordered 8,000-code-unit chunks rather than relying on clipboard handoff.
