@@ -163,3 +163,11 @@ The design baseline is [docs/INTELLIGENCE_ARCHITECTURE.md](INTELLIGENCE_ARCHITEC
 | INT-004 | Deliver timestamped transcript for user-selected local media | TODO | On-device first where viable; remote processing requires per-action disclosure and consent |
 | INT-005 | Add translation, chapters, evidence-linked summaries and semantic retrieval | TODO | Separate derived artifacts; preserve source transcript and time evidence |
 | INT-006 | Add rule-based smart collections and user-controlled automation | TODO | Model suggestions remain proposals; no silent or destructive actions |
+
+
+## 2026-12-26 — Source-side visible-text extraction CI correction
+
+- Exact-head validation run [#497](https://github.com/ysfclc/MOSAIC/actions/runs/50486248115) exposed one failing regression: `VisiblePageTextExtractionTest.javascriptPayloadDecodesEncodedStringAndDirectObject` (64 tests completed, 1 failed). The failure was in callback decoding, not extraction/chunk ordering.
+- The decoder now unwraps up to three JSON string layers and accepts only a final JSONObject. Null, primitives, blank and malformed payloads remain rejected.
+- This is limited to the WebView JavaScript callback boundary; it does not broaden page access beyond rendered `document.body.innerText`.
+- Rerun exact-head Android unit tests and lint before treating PR #10 as validated. No APK build/publication, signing or package changes.
