@@ -397,3 +397,10 @@
 - Corrected migration branch head `0a3bf4db84754c0b537610ccd71b22def99b48d5` passed validation-only run [#398](https://github.com/ysfclc/MOSAIC/actions/runs/45893221023); main post-merge validation [#396](https://github.com/ysfclc/MOSAIC/actions/runs/45893185083) also passed.
 - Main report artifact [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/45893185083/artifacts/15151579956), SHA-256 `97c60dd86dea35715338a1e73cd799aad3336c4f96a12b8010be0981654d1dc6`. Lint remains at 35 warnings and 1 hint; these are validation-only runs and do not produce APKs.
 - Next gate: configure `MOSAIC_RELEASE_KEYSTORE_BASE64`, `MOSAIC_RELEASE_KEYSTORE_PASSWORD`, `MOSAIC_RELEASE_KEY_ALIAS`, and `MOSAIC_RELEASE_KEY_PASSWORD`; then rerun the manual candidate workflow on `security/signing-lineage-migration` with version code 348.
+
+
+## 2026-12-26 — Visible-text extraction callback regression
+
+- Inspected failed PR #10 validation run [#497](https://github.com/ysfclc/MOSAIC/actions/runs/50486248115) and its Android job logs. Source checks passed; Android unit tests reported 64 tests with one failure at `VisiblePageTextExtractionTest.kt:43`.
+- Reproduced the failing boundary in the encoded WebView callback fixture. Updated `VisiblePageTextExtraction.decodeJavascriptObject` to unwrap bounded nested JSON string layers while accepting only JSONObject results; primitive/null/malformed values remain rejected.
+- Validation rerun is required. No APK assembly/publication, signing, schema or package identity changes.
