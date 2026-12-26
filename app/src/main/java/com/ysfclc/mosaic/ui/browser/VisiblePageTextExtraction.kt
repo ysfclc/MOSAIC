@@ -42,18 +42,28 @@ internal object VisiblePageTextExtraction {
     }
 
     /**
-     * WebView evaluateJavascript normally returns a JSON-encoded string because the
-     * JavaScript helpers return JSON.stringify(...). Accept a JSONObject as well:
-     * it makes this boundary tolerant of callers that return an object directly.
+     * WebView evaluateJavascript returns a JSON-encoded representation of the
+     * JavaScript result. Depending on the caller, a JSON object may arrive directly
+     * or inside one or more JSON string layers. Unwrap only string layers and accept
+     * only an object at the end; primitives, null and malformed payloads stay rejected.
      */
     fun decodeJavascriptObject(raw: String?): JSONObject? {
-        if (raw.isNullOrBlank() || raw == "null") return null
-        return runCatching {
-            when (val value = JSONTokener(raw).nextValue()) {
-                is JSONObject -> value
-                is String -> JSONObject(value)
-                else -> null
+        if (raw.isNullOrBlank()) return null
+
+        fun decode(value: Any?, depth: Int): JSONObject? = when (value) {
+            is JSONObject -> value
+            is String -> {
+                if (depth >= 3 || value.isBlank() || value == "null") {
+                    null
+                } else {
+                    runCatching { JSONObject(value) }.getOrNull()
+                        ?: runCatching { JSONTokener(value).nextValue() }.getOrNull()
+                            ?.let { decode(it, depth + 1) }
+                }
             }
-        }.getOrNull()
+            else -> null
+        }
+
+        return runCatching { decode(JSONTokener(raw).nextValue(), 0) }.getOrNull()
     }
 }
