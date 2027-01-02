@@ -1,3 +1,10 @@
+## 2027-01-02 — Correct extraction callback fixture and release DOM snapshots
+
+- Exact-head run [#500](https://github.com/ysfclc/MOSAIC/actions/runs/51944093116) failed one decoder regression assertion. Replaced the manually escaped callback fixture with `JSONObject.quote(...)`, ensuring the test exercises the JSON-encoded string shape returned by WebView without accidental extra escaping.
+- The same run had six separate Robolectric class setup failures at `MavenArtifactFetcher.java:129` with `IOException` from remote artifact resolution. These are recorded separately and require rerun evidence; they are not treated as passing or as extraction regressions.
+- Made each in-page snapshot property configurable and explicitly delete it when extraction finishes or returns partial/invalid data. This prevents repeated long-page captures from retaining old DOM text for the lifetime of the WebView.
+- Added JVM and Python contract checks for snapshot cleanup. No schema, signing, release workflow, package identity or APK changes. Provider and Redmi acceptance remain pending.
+
 ## 2026-12-19 — Harden DOM extraction callback decoding
 
 - Exact-head validation run [#493](https://github.com/ysfclc/MOSAIC/actions/runs/49106209000) compiled the extraction implementation but found a failing callback-decoding assertion. The decoder now accepts both the normal JSON-encoded string returned by WebView and a direct JSON object, and rejects null/primitive payloads.
