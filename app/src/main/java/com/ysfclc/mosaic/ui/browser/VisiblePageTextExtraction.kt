@@ -14,7 +14,7 @@ internal object VisiblePageTextExtraction {
             (function() {
                 var text = document.body ? document.body.innerText : '';
                 Object.defineProperty(window, '$snapshotKey', {
-                    configurable: false,
+                    configurable: true,
                     writable: false,
                     value: Object.freeze({ url: location.href, title: document.title || '', text: text })
                 });
