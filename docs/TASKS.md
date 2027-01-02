@@ -93,7 +93,7 @@ The complete north star is [docs/MOSAIC_PRODUCT_VISION.md](MOSAIC_PRODUCT_VISION
 | P5-003 | Language detection / translation workflow | TODO |
 | P5-004 | Chapters, summaries and evidence-backed highlights | TODO |
 | P5-005 | Semantic search and processing job queue | TODO |
-| P5-006 | Long-form source content extraction and completeness tracking (not clipboard-dependent) | TODO | Origin: source-side truncation of long conversations/pages before a Copy handoff. Investigate supported source/DOM/document extraction routes; preserve source order and all exposed text, remove overlaps only with evidence, avoid arbitrary content caps, and report complete vs partial results. This is not a VaultOS clipboard/display defect or a MOSAIC copy/paste feature; never claim access to hidden app content. |
+| P5-006 | Long-form source content extraction and completeness tracking (not clipboard-dependent) | IN PROGRESS | Browser snapshots `document.body.innerText` from the loaded WebView document, records URL/title/UTF-16 length, reads ordered 8,000-code-unit chunks, invalidates chunks if navigation changes the document, preserves surrogate pairs and saves through the document picker. Snapshot properties are configurable and explicitly deleted on successful or partial completion so repeated extraction does not retain prior page text for the lifetime of the WebView. Exact-head run #500 had one decoder-test failure and six separate Robolectric class setup failures at `MavenArtifactFetcher.java:129` caused by dependency-fetch I/O. The encoded callback fixture now uses `JSONObject.quote` to construct a valid WebView JSON-string payload; the six dependency failures remain an environment/runner issue until a clean rerun confirms otherwise. Real provider/long-conversation acceptance remains pending. |
 
 ## Phase 6 — Automation / backup / ecosystem
 
@@ -163,3 +163,11 @@ The design baseline is [docs/INTELLIGENCE_ARCHITECTURE.md](INTELLIGENCE_ARCHITEC
 | INT-004 | Deliver timestamped transcript for user-selected local media | TODO | On-device first where viable; remote processing requires per-action disclosure and consent |
 | INT-005 | Add translation, chapters, evidence-linked summaries and semantic retrieval | TODO | Separate derived artifacts; preserve source transcript and time evidence |
 | INT-006 | Add rule-based smart collections and user-controlled automation | TODO | Model suggestions remain proposals; no silent or destructive actions |
+
+
+## 2026-12-26 — Source-side visible-text extraction CI correction
+
+- Exact-head validation run [#497](https://github.com/ysfclc/MOSAIC/actions/runs/50486248115) exposed one failing regression: `VisiblePageTextExtractionTest.javascriptPayloadDecodesEncodedStringAndDirectObject` (64 tests completed, 1 failed). The failure was in callback decoding, not extraction/chunk ordering.
+- The decoder now unwraps up to three JSON string layers and accepts only a final JSONObject. Null, primitives, blank and malformed payloads remain rejected.
+- This is limited to the WebView JavaScript callback boundary; it does not broaden page access beyond rendered `document.body.innerText`.
+- Rerun exact-head Android unit tests and lint before treating PR #10 as validated. No APK build/publication, signing or package changes.

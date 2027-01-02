@@ -1,3 +1,25 @@
+## 2027-01-02 — Correct extraction callback fixture and release DOM snapshots
+
+- Exact-head run [#500](https://github.com/ysfclc/MOSAIC/actions/runs/51944093116) failed one decoder regression assertion. Replaced the manually escaped callback fixture with `JSONObject.quote(...)`, ensuring the test exercises the JSON-encoded string shape returned by WebView without accidental extra escaping.
+- The same run had six separate Robolectric class setup failures at `MavenArtifactFetcher.java:129` with `IOException` from remote artifact resolution. These are recorded separately and require rerun evidence; they are not treated as passing or as extraction regressions.
+- Made each in-page snapshot property configurable and explicitly delete it when extraction finishes or returns partial/invalid data. This prevents repeated long-page captures from retaining old DOM text for the lifetime of the WebView.
+- Added JVM and Python contract checks for snapshot cleanup. No schema, signing, release workflow, package identity or APK changes. Provider and Redmi acceptance remain pending.
+
+## 2026-12-19 — Harden DOM extraction callback decoding
+
+- Exact-head validation run [#493](https://github.com/ysfclc/MOSAIC/actions/runs/49106209000) compiled the extraction implementation but found a failing callback-decoding assertion. The decoder now accepts both the normal JSON-encoded string returned by WebView and a direct JSON object, and rejects null/primitive payloads.
+- Added regression coverage for both supported object shapes and null/primitive rejection.
+- The same run also reported six existing Robolectric test-class setup failures at `MavenArtifactFetcher.java:129`, caused by dependency-fetch I/O. These are separate from the extraction assertion and require an exact-head rerun with successful dependency resolution.
+- No APK build or publication. Provider and Redmi device acceptance remain pending.
+
+## 2026-12-13 — Add DOM-visible long-form source extraction
+
+- Added a Browser action that snapshots the current WebView document's exposed `document.body.innerText`, preserving the source URL/title and reading the snapshot in ordered 8,000-code-unit chunks rather than relying on clipboard handoff.
+- Chunk responses are tied to the original document URL; navigation or a changed document stops the read and labels the result partial. Chunk boundaries avoid splitting UTF-16 surrogate pairs.
+- Users can save the captured text through Android's document picker. The UI distinguishes complete transport of the captured DOM snapshot from source completeness and warns about virtualized, collapsed, lazy-loaded or app-hidden content.
+- Added JVM tests for snapshot/chunk contracts, navigation invalidation, surrogate boundaries and JavaScript payload decoding, plus a Python source-contract regression.
+- This is not a clipboard feature and does not access hidden app APIs or private source data. Provider-specific validation, very long real pages and physical-device behavior remain pending. No schema, signing or release workflow changes; no APK built or published.
+
 ## 2026-12-04 — Kotlin build-toolchain security remediation verified
 
 - Identified CVE-2026-53914 / GHSA-r937-wjx7-w2jp affecting Kotlin Gradle tooling versions below 2.4.20-Beta1; the repository was pinned to 2.2.10.
@@ -382,3 +404,10 @@
 - Corrected migration branch head `0a3bf4db84754c0b537610ccd71b22def99b48d5` passed validation-only run [#398](https://github.com/ysfclc/MOSAIC/actions/runs/45893221023); main post-merge validation [#396](https://github.com/ysfclc/MOSAIC/actions/runs/45893185083) also passed.
 - Main report artifact [MOSAIC-Direct-Build-Reports](https://github.com/ysfclc/MOSAIC/actions/runs/45893185083/artifacts/15151579956), SHA-256 `97c60dd86dea35715338a1e73cd799aad3336c4f96a12b8010be0981654d1dc6`. Lint remains at 35 warnings and 1 hint; these are validation-only runs and do not produce APKs.
 - Next gate: configure `MOSAIC_RELEASE_KEYSTORE_BASE64`, `MOSAIC_RELEASE_KEYSTORE_PASSWORD`, `MOSAIC_RELEASE_KEY_ALIAS`, and `MOSAIC_RELEASE_KEY_PASSWORD`; then rerun the manual candidate workflow on `security/signing-lineage-migration` with version code 348.
+
+
+## 2026-12-26 — Visible-text extraction callback regression
+
+- Inspected failed PR #10 validation run [#497](https://github.com/ysfclc/MOSAIC/actions/runs/50486248115) and its Android job logs. Source checks passed; Android unit tests reported 64 tests with one failure at `VisiblePageTextExtractionTest.kt:43`.
+- Reproduced the failing boundary in the encoded WebView callback fixture. Updated `VisiblePageTextExtraction.decodeJavascriptObject` to unwrap bounded nested JSON string layers while accepting only JSONObject results; primitive/null/malformed values remain rejected.
+- Validation rerun is required. No APK assembly/publication, signing, schema or package identity changes.
