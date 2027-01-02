@@ -182,6 +182,7 @@ fun BrowserScreen(
             val title = snapshot?.optString("title").orEmpty()
             val length = snapshot?.optInt("length", -1) ?: -1
             if (sourceUrl.isBlank() || length < 0) {
+                webView.evaluateJavascript(VisiblePageTextExtraction.clearSnapshotScript(snapshotKey), null)
                 isExtractingPageText = false
                 extractionMessage = "The page did not expose a readable text snapshot."
                 return@evaluateJavascript
