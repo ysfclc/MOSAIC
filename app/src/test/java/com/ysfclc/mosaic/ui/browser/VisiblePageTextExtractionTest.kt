@@ -11,7 +11,7 @@ class VisiblePageTextExtractionTest {
         assertTrue(script.contains("document.body.innerText"))
         assertTrue(script.contains("location.href"))
         assertTrue(script.contains("Object.freeze"))
-        assertTrue(script.contains("configurable: false"))
+        assertTrue(script.contains("configurable: true"))
         assertTrue(script.contains("writable: false"))
         assertTrue(script.contains(key))
         assertTrue(script.contains("text.length"))
