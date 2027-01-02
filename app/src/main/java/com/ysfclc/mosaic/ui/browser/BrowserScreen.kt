@@ -189,6 +189,7 @@ fun BrowserScreen(
             }
             val collected = StringBuilder()
             fun finish(partial: Boolean) {
+                webView.evaluateJavascript(VisiblePageTextExtraction.clearSnapshotScript(snapshotKey), null)
                 extractedPageText = collected.toString()
                 extractedPageTitle = title.ifBlank { sourceUrl }
                 isExtractingPageText = false
