@@ -17,6 +17,12 @@ class VisiblePageTextExtractionTest {
         assertTrue(script.contains("text.length"))
     }
 
+    @Test fun snapshotCleanupDeletesOnlyTheValidatedWindowKey() {
+        val script = VisiblePageTextExtraction.clearSnapshotScript(key)
+        assertEquals("delete window['$key'];", script)
+        assertTrue(runCatching { VisiblePageTextExtraction.clearSnapshotScript("bad-key';alert(1)//") }.isFailure)
+    }
+
     @Test fun chunksAreOrderedBoundedAndInvalidatedByNavigation() {
         val first = VisiblePageTextExtraction.chunkScript(0, key)
         val second = VisiblePageTextExtraction.chunkScript(VisiblePageTextExtraction.CHUNK_SIZE, key)
