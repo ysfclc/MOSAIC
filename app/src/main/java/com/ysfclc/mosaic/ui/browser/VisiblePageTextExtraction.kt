@@ -23,6 +23,11 @@ internal object VisiblePageTextExtraction {
         """.trimIndent()
     }
 
+    fun clearSnapshotScript(snapshotKey: String): String {
+        require(keyPattern.matches(snapshotKey))
+        return "delete window['$snapshotKey'];"
+    }
+
     fun chunkScript(start: Int, snapshotKey: String): String {
         require(start >= 0)
         require(keyPattern.matches(snapshotKey))
