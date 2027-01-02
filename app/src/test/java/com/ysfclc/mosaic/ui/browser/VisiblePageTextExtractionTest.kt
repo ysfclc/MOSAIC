@@ -44,7 +44,7 @@ class VisiblePageTextExtractionTest {
     }
 
     @Test fun javascriptPayloadDecodesEncodedStringAndDirectObject() {
-        val encodedString = "\"{\\\"url\\\":\\\"https://example.test\\\",\\\"length\\\":4}\""
+        val encodedString = JSONObject.quote("""{"url":"https://example.test","length":4}""")
         val fromEncodedString = VisiblePageTextExtraction.decodeJavascriptObject(encodedString)
         assertNotNull(fromEncodedString)
         assertEquals("https://example.test", fromEncodedString?.optString("url"))
